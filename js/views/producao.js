@@ -202,9 +202,9 @@ function producao() {
         <div><label>Produto</label><input id="pp" list="dl-products" value="${editing ? esc(editing.product) : ''}" placeholder="Ex: Sacola 40 × 50 cm (Mesclado)" oninput="onProductChange()"></div>
         <div><label>Setor / Linha</label><input id="pa" list="dl-areas" value="${editing ? esc(editing.area) : ''}" placeholder="Ex: Extrusão 01 - Sacolas"></div>
         <div><label>Quantidade produzida</label><input id="pq" type="number" min="0" step="any" value="${editing ? editing.qty : ''}" oninput="prevProduction()"></div>
-        <div><label>Unidade</label><input id="pu" value="${editing ? esc(punit(editing)) : 'un'}" placeholder="un, kg, L" oninput="prevProduction()"></div>
+        <div><label>Unidade</label><input id="pu" value="${editing ? esc(punit(editing)) : 'pct'}" placeholder="pct, fardo, un, kg" oninput="prevProduction()"></div>
         <div><label>Meta (opcional)</label><input id="pg" type="number" min="0" step="any" value="${editing && Number(editing.goal) > 0 ? editing.goal : ''}" oninput="onGoalInput()"></div>
-        <div class="span2"><label>Observação</label><input id="po" value="${editing ? esc(editing.note || '') : ''}" placeholder="Ex: Turno extra, parada de máquina"></div>
+        <div class="span2"><label>Observação</label><input id="po" value="${editing ? esc(editing.note || '') : ''}" placeholder="Ex: Lote PEBD reciclado, ajuste de faca, troca de tela"></div>
       </div>
       ${datalist('dl-products', uniq([...S.products.map(p => p.name), ...S.productions.map(p => p.product)]))}
       ${areaDatalist()}

@@ -101,7 +101,7 @@ function perdas() {
   return `
     ${periodBar()}
     <div class="card fc${editing ? ' editing' : ''}">
-      <h2>${editing ? 'Editar perda de material' : 'Registrar perda de material da fábrica'}</h2>
+      <h2>${editing ? 'Editar aparas / perda de material' : 'Registrar aparas e perdas de material'}</h2>
       <div class="grid">
         <div><label>Data</label><input id="ld" type="date" value="${editing ? esc(editing.date) : today()}"></div>
         <div class="span2"><label>Material</label><select id="lm" onchange="prevLoss()">${matOptions(editing ? editing.mid : '')}</select></div>

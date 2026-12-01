@@ -178,8 +178,8 @@ function cadastros() {
       <h2>${editing ? 'Editar material / insumo' : 'Cadastrar material / insumo'}</h2>
       <div class="grid">
         <div><label>Nome do material</label><input id="mn" value="${editing ? esc(editing.name) : ''}"></div>
-        <div><label>Categoria</label><input id="mc" value="${editing ? esc(editing.cat || '') : ''}" placeholder="Ex: Matéria-prima, Insumo"></div>
-        <div><label>Unidade</label><input id="mu" value="${editing ? esc(editing.unit) : 'un'}" placeholder="kg, L, m, un"></div>
+        <div><label>Categoria</label><input id="mc" value="${editing ? esc(editing.cat || '') : ''}" placeholder="Ex: Matéria-prima, Aditivos e Pigmentos, Embalagem"></div>
+        <div><label>Unidade</label><input id="mu" value="${editing ? esc(editing.unit) : 'kg'}" placeholder="kg, un, fardo, rolo"></div>
         <div><label>Estoque mínimo</label><input id="mm" type="number" min="0" step="any" value="${editing ? (editing.min ?? 0) : 0}"></div>
         <div><label>Fornecedor principal</label><input id="mf" value="${editing ? esc(editing.supplier || '') : ''}"></div>
       </div>
@@ -221,8 +221,8 @@ function cadastros() {
     <div class="card fc${editingProd ? ' editing' : ''}">
       <h2>${editingProd ? 'Editar produto' : 'Cadastrar produto'}</h2>
       <div class="grid">
-        <div><label>Nome do produto</label><input id="prn" value="${editingProd ? esc(editingProd.name) : ''}"></div>
-        <div><label>Unidade</label><input id="pru" value="${editingProd ? esc(editingProd.unit || 'un') : 'un'}" placeholder="un, kg, L, m"></div>
+        <div><label>Nome do produto</label><input id="prn" value="${editingProd ? esc(editingProd.name) : ''}" placeholder="Ex: Sacola 40 × 50 cm (Mesclado)"></div>
+        <div><label>Unidade</label><input id="pru" value="${editingProd ? esc(editingProd.unit || 'pct') : 'pct'}" placeholder="pct, fardo, un, kg"></div>
         <div><label>Meta padrão (opcional)</label><input id="prg" type="number" min="0" step="any" value="${editingProd && Number(editingProd.goal) > 0 ? editingProd.goal : ''}"></div>
       </div>
       <div class="form-actions">

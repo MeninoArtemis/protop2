@@ -27,7 +27,7 @@ function save(label = 'Salvo neste navegador') {
 }
 
 function loadDemo() {
-  if (!confirm('Carregar dados de exemplo da fábrica?')) return;
+  if (!confirm('Carregar dados de exemplo da fábrica de sacolas e sacos de lixo?')) return;
   S = demoState();
   resetEdits();
   save('Dados de exemplo carregados');

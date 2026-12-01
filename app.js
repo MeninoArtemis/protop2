@@ -3,7 +3,7 @@ const TABS = [
   ['estoque', 'Estoque materiais'],
   ['entradas', 'Compras / Entradas'],
   ['consumo', 'Consumo'],
-  ['perdas', 'Perda de material'],
+  ['perdas', 'Aparas e perdas'],
   ['producao', 'Produção'],
   ['vendas', 'Vendas'],
   ['despesas', 'Gastos gerais'],

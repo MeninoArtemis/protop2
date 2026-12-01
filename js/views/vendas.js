@@ -156,7 +156,7 @@ function vendas() {
       <div class="grid">
         <div><label>Data</label><input id="vd" type="date" value="${editing ? esc(editing.date) : today()}"></div>
         <div><label>Produto</label><input id="vp" list="dl-products-sales" value="${editing ? esc(editing.product) : ''}" placeholder="Ex: Sacola 40 × 50 cm (Mesclado)" oninput="onSaleProductChange()"></div>
-        <div><label>Unidade</label><input id="vu" value="${editing ? esc(punit(editing)) : 'un'}" placeholder="un, kg, L" oninput="prevSale()"></div>
+        <div><label>Unidade</label><input id="vu" value="${editing ? esc(punit(editing)) : 'pct'}" placeholder="pct, fardo, un, kg" oninput="prevSale()"></div>
         <div><label>Quantidade</label><input id="vq" type="number" min="0" step="any" value="${editing ? editing.qty : ''}" oninput="prevSale()"></div>
         <div><label>Preço unitário (R$)</label><input id="vpv" type="number" min="0" step="any" value="${editing ? editing.unitPrice : ''}" oninput="prevSale()"></div>
         <div><label>Desconto (R$)</label><input id="vdsc" type="number" min="0" step="any" value="${editing ? (editing.discount ?? 0) : 0}" oninput="prevSale()"></div>
@@ -169,7 +169,7 @@ function vendas() {
           </select>
         </div>
         <div><label>Vencimento (se a receber)</label><input id="vv" type="date" value="${editing && editing.due ? esc(editing.due) : ''}"></div>
-        <div class="span2"><label>Observação</label><input id="vo" value="${editing ? esc(editing.note || '') : ''}" placeholder="Ex: Pedido #104, entrega CIF"></div>
+        <div class="span2"><label>Observação</label><input id="vo" value="${editing ? esc(editing.note || '') : ''}" placeholder="Ex: Pedido #104, entrega programada, faturamento 15 dias"></div>
       </div>
       ${datalist('dl-products-sales', uniq([...S.products.map(p => p.name), ...S.productions.map(p => p.product), ...S.sales.map(v => v.product)]))}
       ${customerDatalist()}
