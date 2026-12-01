@@ -63,10 +63,10 @@ const demoState = () => ({
     { id: 'c7', date: '2026-12-01', mid: 'm1', qty: 310, area: 'Corte e Solda 02', cost: +(310 * 5.5).toFixed(2) }
   ],
   losses: [
-    { id: 'l1', date: '2026-11-18', mid: 'm1', qty: 45, area: 'Extrusão 01 - Sacolas', reason: 'Aparas de refile (reprocessamento)', cost: +(45 * 5.5).toFixed(2) },
-    { id: 'l2', date: '2026-11-22', mid: 'm3', qty: 70, area: 'Extrusão 02 - Sacos de Lixo', reason: 'Borra de extrusão / partida de máquina', cost: +(70 * 3.9).toFixed(2) },
-    { id: 'l3', date: '2026-11-25', mid: 'm4', qty: 25, area: 'Corte e Solda 01', reason: 'Refugo de corte e solda (reaproveitável)', cost: +(25 * 4.6).toFixed(2) },
-    { id: 'l4', date: '2026-12-01', mid: 'm2', qty: 20, area: 'Corte e Solda 02', reason: 'Material contaminado / queimado (perda definitiva)', cost: +(20 * 6.3).toFixed(2) }
+    { id: 'l1', date: '2026-11-18', mid: 'm1', qty: 45, area: 'Extrusão 01 - Sacolas', kind: 'reaproveitavel', reason: 'Aparas de refile (reprocessamento)', cost: +(45 * 5.5).toFixed(2) },
+    { id: 'l2', date: '2026-11-22', mid: 'm3', qty: 70, area: 'Extrusão 02 - Sacos de Lixo', kind: 'reaproveitavel', reason: 'Borra de extrusão / partida de máquina', cost: +(70 * 3.9).toFixed(2) },
+    { id: 'l3', date: '2026-11-25', mid: 'm4', qty: 25, area: 'Corte e Solda 01', kind: 'reaproveitavel', reason: 'Refugo de corte e solda (reaproveitável)', cost: +(25 * 4.6).toFixed(2) },
+    { id: 'l4', date: '2026-12-01', mid: 'm2', qty: 20, area: 'Corte e Solda 02', kind: 'definitiva', reason: 'Material contaminado / queimado (perda definitiva)', cost: +(20 * 6.3).toFixed(2) }
   ],
   productions: [
     { id: 'p1', date: '2026-11-16', product: 'Sacola 40 × 50 cm (Mesclado)', unit: 'pct', area: 'Extrusão 01 - Sacolas', qty: 560, goal: 500, note: 'Lote PEBD reciclado mesclado' },

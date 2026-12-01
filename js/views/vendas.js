@@ -16,7 +16,15 @@ function prevSale() {
   const total = Math.max(0, gross - discount);
   const netUnit = qty > 0 ? total / qty : 0;
   const discTxt = discount > 0 ? ` · Desconto: <span>${brl(discount)}</span>` : '';
-  el.innerHTML = `Total da venda: <b>${brl(total)}</b>${discTxt} · Valor líquido unitário: <span>${brl(netUnit)}/${unit}</span>`;
+  const fs = typeof finishedStockFor === 'function' ? finishedStockFor(val('vp')) : null;
+  let stockTxt = '';
+  if (fs) {
+    const editing = EDIT.vendas ? S.sales.find(v => v.id === EDIT.vendas) : null;
+    const avail = fs.stock + (editing && editing.product.toLowerCase() === fs.name.toLowerCase() ? Number(editing.qty) || 0 : 0);
+    const cls = qty > avail ? 'neg' : avail > 0 ? 'pos' : 'warn';
+    stockTxt = ` · Saldo acabado: <b class="${cls}">${num(avail)} ${esc(fs.unit)}</b>`;
+  }
+  el.innerHTML = `Total da venda: <b>${brl(total)}</b>${discTxt} · Valor líquido unitário: <span>${brl(netUnit)}/${unit}</span>${stockTxt}`;
 }
 
 function editSale(id) {

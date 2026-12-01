@@ -65,6 +65,38 @@ function matStats(mid) {
   return { stock, avgCost, stockValue: stock * avgCost, usedQty, lostQty };
 }
 
+function finishedStockStats() {
+  const map = new Map();
+  const ensure = (name, unit = 'pct') => {
+    const label = String(name || '').trim();
+    if (!label) return null;
+    const key = label.toLowerCase();
+    if (!map.has(key)) map.set(key, { name: label, unit: unit || 'pct', produced: 0, sold: 0 });
+    return map.get(key);
+  };
+  S.products.forEach(p => ensure(p.name, p.unit || 'pct'));
+  S.productions.forEach(p => {
+    const row = ensure(p.product, p.unit || 'pct');
+    if (row) {
+      row.produced += Number(p.qty) || 0;
+      if (p.unit) row.unit = p.unit;
+    }
+  });
+  S.sales.forEach(v => {
+    const row = ensure(v.product, v.unit || 'pct');
+    if (row) row.sold += Number(v.qty) || 0;
+  });
+  return [...map.values()]
+    .map(r => ({ ...r, stock: r.produced - r.sold }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+function finishedStockFor(productName) {
+  const key = String(productName || '').trim().toLowerCase();
+  if (!key) return null;
+  return finishedStockStats().find(r => r.name.toLowerCase() === key) || null;
+}
+
 const inPeriod = d => (!P.from || d >= P.from) && (!P.to || d <= P.to);
 const fe = () => S.entries.filter(x => inPeriod(x.date));
 const fc = () => S.consumptions.filter(x => inPeriod(x.date));

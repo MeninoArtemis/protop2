@@ -1,4 +1,9 @@
-/* PERDA DE MATERIAL DA FÁBRICA */
+/* APARAS E PERDAS DE MATERIAL DA FÁBRICA */
+const lossKind = l => (l.kind === 'reaproveitavel' ? 'reaproveitavel' : 'definitiva');
+const lossKindBadge = l => (lossKind(l) === 'reaproveitavel'
+  ? '<span class="badge warn">Reaproveitável</span>'
+  : '<span class="badge neg">Perda definitiva</span>');
+
 function prevLoss() {
   const el = $('#pl');
   if (!el) return;
@@ -8,7 +13,9 @@ function prevLoss() {
   if (!m) return;
   const st = matStats(mid);
   const est = qty * st.avgCost;
-  el.innerHTML = `Custo médio do material: <span>${brl(st.avgCost)}/${esc(m.unit)}</span> · Prejuízo estimado: <b class="neg">${brl(est)}</b>`;
+  const isReap = val('lk') === 'reaproveitavel';
+  const lbl = isReap ? 'Valor em apara reaproveitável' : 'Prejuízo estimado (perda definitiva)';
+  el.innerHTML = `Custo médio do material: <span>${brl(st.avgCost)}/${esc(m.unit)}</span> · ${lbl}: <b class="${isReap ? 'warn' : 'neg'}">${brl(est)}</b>`;
 }
 
 function editLoss(id) {
@@ -29,6 +36,7 @@ function addLoss() {
     mid,
     qty,
     area: val('la').trim() || 'Produção',
+    kind: val('lk') === 'reaproveitavel' ? 'reaproveitavel' : 'definitiva',
     reason: val('lr').trim() || 'Refugo / Quebra / Avaria'
   };
   const cost = +(qty * st.avgCost).toFixed(2);
@@ -63,11 +71,18 @@ function perdas() {
 
   const editing = EDIT.perdas ? S.losses.find(l => l.id === EDIT.perdas) : null;
 
-  const list = fl()
+  const period = fl();
+  const reapList = period.filter(l => lossKind(l) === 'reaproveitavel');
+  const defList = period.filter(l => lossKind(l) === 'definitiva');
+  const reapCost = sum(reapList, l => l.cost);
+  const defCost = sum(defList, l => l.cost);
+
+  const list = period
     .map(l => ({
       l,
       matName: mname(l.mid),
-      search: [dt(l.date), mname(l.mid), l.area, num(l.qty), brl(l.cost), l.reason]
+      kindLabel: lossKind(l) === 'reaproveitavel' ? 'Reaproveitável' : 'Perda definitiva',
+      search: [dt(l.date), mname(l.mid), l.area, lossKind(l) === 'reaproveitavel' ? 'Reaproveitável' : 'Perda definitiva', num(l.qty), brl(l.cost), l.reason]
     }))
     .filter(item => filterText(item.search));
 
@@ -75,6 +90,7 @@ function perdas() {
     date: x => x.l.date,
     mat: x => x.matName,
     area: x => x.l.area || '',
+    kind: x => x.kindLabel,
     qty: x => Number(x.l.qty) || 0,
     cost: x => Number(x.l.cost) || 0,
     reason: x => x.l.reason || ''
@@ -88,8 +104,9 @@ function perdas() {
       <td>${dt(l.date)}</td>
       <td>${esc(matName)}</td>
       <td>${esc(l.area)}</td>
+      <td>${lossKindBadge(l)}</td>
       <td class="r">${num(l.qty)}</td>
-      <td class="r"><span class="neg">${brl(l.cost)}</span></td>
+      <td class="r"><span class="${lossKind(l) === 'reaproveitavel' ? 'warn' : 'neg'}">${brl(l.cost)}</span></td>
       <td>${esc(l.reason)}</td>
       <td class="act">
         <button class="e" onclick="editLoss('${l.id}')">Editar</button>
@@ -100,14 +117,26 @@ function perdas() {
 
   return `
     ${periodBar()}
+    <div class="kpi-grid">
+      <div class="kpi"><small>Total aparas e perdas (período)</small><b class="neg">${brl(reapCost + defCost)}</b><span class="sub">${period.length} ${period.length === 1 ? 'registro' : 'registros'}</span></div>
+      <div class="kpi"><small>Aparas reaproveitáveis</small><b class="warn">${brl(reapCost)}</b><span class="sub">${num(sum(reapList, l => l.qty))} kg/un para reprocessamento</span></div>
+      <div class="kpi"><small>Perda definitiva</small><b class="neg">${brl(defCost)}</b><span class="sub">${num(sum(defList, l => l.qty))} kg/un não recuperáveis</span></div>
+    </div>
     <div class="card fc${editing ? ' editing' : ''}">
       <h2>${editing ? 'Editar aparas / perda de material' : 'Registrar aparas e perdas de material'}</h2>
       <div class="grid">
         <div><label>Data</label><input id="ld" type="date" value="${editing ? esc(editing.date) : today()}"></div>
         <div class="span2"><label>Material</label><select id="lm" onchange="prevLoss()">${matOptions(editing ? editing.mid : '')}</select></div>
-        <div><label>Quantidade perdida</label><input id="lq" type="number" min="0" step="any" value="${editing ? editing.qty : ''}" oninput="prevLoss()"></div>
+        <div><label>Quantidade</label><input id="lq" type="number" min="0" step="any" value="${editing ? editing.qty : ''}" oninput="prevLoss()"></div>
+        <div>
+          <label>Tipo</label>
+          <select id="lk" onchange="prevLoss()">
+            <option value="reaproveitavel"${!editing || lossKind(editing) === 'reaproveitavel' ? ' selected' : ''}>Apara reaproveitável (reprocessamento)</option>
+            <option value="definitiva"${editing && lossKind(editing) === 'definitiva' ? ' selected' : ''}>Perda definitiva</option>
+          </select>
+        </div>
         <div><label>Setor / Linha</label><input id="la" list="dl-areas" value="${editing ? esc(editing.area) : ''}" placeholder="Ex: Extrusão 01, Corte e Solda"></div>
-        <div class="wide"><label>Motivo da perda</label><input id="lr" value="${editing ? esc(editing.reason || '') : ''}" placeholder="Ex: Aparas para reprocessamento, refugo, queima"></div>
+        <div class="wide"><label>Motivo</label><input id="lr" value="${editing ? esc(editing.reason || '') : ''}" placeholder="Ex: Aparas para reprocessamento, refugo, queima"></div>
       </div>
       ${areaDatalist()}
       <div class="prev" id="pl"></div>
@@ -117,27 +146,28 @@ function perdas() {
       </div>
       <div class="msg" id="msg"></div>
     </div>
-    ${searchBar()}
-    <div class="card tw" tabindex="0" role="region" aria-label="Perdas de materiais">
+    ${searchBar('Buscar material, setor, tipo ou motivo...')}
+    <div class="card tw" tabindex="0" role="region" aria-label="Aparas e perdas de materiais">
       <table>
         <thead>
           <tr>
             ${sortTh('perdas', 'date', 'Data')}
             ${sortTh('perdas', 'mat', 'Material')}
             ${sortTh('perdas', 'area', 'Setor')}
+            ${sortTh('perdas', 'kind', 'Tipo')}
             ${sortTh('perdas', 'qty', 'Qtd', 'r')}
-            ${sortTh('perdas', 'cost', 'Gasto / Perda (R$)', 'r')}
+            ${sortTh('perdas', 'cost', 'Valor (R$)', 'r')}
             ${sortTh('perdas', 'reason', 'Motivo')}
             <th scope="col" class="act"></th>
           </tr>
         </thead>
         <tbody>
-          ${rows.join('') || emptyRow(7, 'Nenhuma perda de material no período.', true)}
+          ${rows.join('') || emptyRow(8, 'Nenhuma apara ou perda registrada no período.', true)}
         </tbody>
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="3">Total (${sorted.length} ${sorted.length === 1 ? 'perda' : 'perdas'})</td>
+              <td colspan="4">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
               <td class="r">${num(totalQty)}</td>
               <td class="r"><span class="neg">${brl(totalCost)}</span></td>
               <td colspan="2"></td>

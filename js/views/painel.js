@@ -4,6 +4,8 @@ function painel() {
   const gastoCompras = sum(e, entryTotal);
   const custoConsumo = sum(c, a => a.cost);
   const custoPerdas = sum(l, a => a.cost);
+  const perdasReap = sum(l.filter(a => a.kind === 'reaproveitavel'), a => a.cost);
+  const perdasDef = custoPerdas - perdasReap;
   const gastosGerais = sum(x, a => a.val);
   const gastoFabrica = custoConsumo + custoPerdas + gastosGerais;
   const faturamento = sum(v, saleTotal);
@@ -18,7 +20,7 @@ function painel() {
   const pLabel = (a, txt) => (pUnits.size > 1 ? `${txt} (${punit(a)})` : txt);
 
   const pctPerda = custoConsumo > 0
-    ? `Equivale a ${(custoPerdas / custoConsumo * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do consumo`
+    ? `${(custoPerdas / custoConsumo * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do consumo · Definitiva: ${brl(perdasDef)}`
     : 'Sem consumo registrado no período';
   const margemSub = faturamento > 0
     ? `Margem de ${(resultado / faturamento * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% sobre vendas`
@@ -37,7 +39,7 @@ function painel() {
       <div class="kpi"><small>Contas a receber</small><b class="${aReceber > 0 ? 'warn' : ''}">${brl(aReceber)}</b></div>
       <div class="kpi"><small>Consumo de material</small><b>${brl(custoConsumo)}</b></div>
       <div class="kpi">
-        <small>Perda de material</small>
+        <small>Aparas e perdas de material</small>
         <b class="neg">${brl(custoPerdas)}</b>
         <span class="sub">${pctPerda}</span>
       </div>
@@ -55,7 +57,7 @@ function painel() {
     <div class="cols">
       <div class="card"><h2>Vendas por produto</h2>${topBars(v, a => a.product, saleTotal)}</div>
       <div class="card"><h2>Vendas por cliente</h2>${topBars(v, a => a.customer || 'Sem cliente', saleTotal)}</div>
-      <div class="card"><h2>Perda de material por motivo</h2>${topBars(l, a => a.reason, a => a.cost)}</div>
+      <div class="card"><h2>Aparas e perdas por motivo</h2>${topBars(l, a => a.reason, a => a.cost)}</div>
       <div class="card"><h2>Consumo por setor / linha</h2>${topBars(c, a => a.area, a => a.cost)}</div>
       <div class="card"><h2>Produção por setor / linha</h2>${topBars(pr, a => pLabel(a, a.area), a => a.qty, pFmt)}</div>
       <div class="card"><h2>Produção por produto</h2>${topBars(pr, a => pLabel(a, a.product), a => a.qty, pFmt)}</div>

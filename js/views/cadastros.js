@@ -113,7 +113,8 @@ function exportCsv() {
   });
 
   S.losses.forEach(l => {
-    rows.push(['Perda de Material', dt(l.date), mname(l.mid), `${l.area} — ${l.reason}`, fnum(l.qty), '', fnum(l.cost), 'Perda / Refugo']);
+    const tipo = l.kind === 'reaproveitavel' ? 'Apara reaproveitável' : 'Perda definitiva';
+    rows.push([tipo, dt(l.date), mname(l.mid), `${l.area} — ${l.reason}`, fnum(l.qty), '', fnum(l.cost), tipo]);
   });
 
   S.productions.forEach(p => {

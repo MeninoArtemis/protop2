@@ -246,6 +246,35 @@ function producao() {
         ` : ''}
       </table>
     </div>
+    <h2 class="sec">Saldo de produto acabado (Produzido × Vendido)</h2>
+    <div class="card tw" tabindex="0" role="region" aria-label="Saldo de produto acabado">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Produto</th>
+            <th scope="col" class="r">Produzido</th>
+            <th scope="col" class="r">Vendido</th>
+            <th scope="col" class="r">Saldo em estoque</th>
+            <th scope="col">Situação</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${finishedStockStats().map(r => {
+            const stCls = r.stock > 0 ? 'pos' : r.stock === 0 ? 'warn' : 'neg';
+            const stLbl = r.stock > 0 ? 'Disponível' : r.stock === 0 ? 'Zerado' : 'Acima do produzido';
+            return `
+              <tr>
+                <td>${esc(r.name)}</td>
+                <td class="r">${num(r.produced)} ${esc(r.unit)}</td>
+                <td class="r">${num(r.sold)} ${esc(r.unit)}</td>
+                <td class="r"><b class="${stCls}">${num(r.stock)}</b> ${esc(r.unit)}</td>
+                <td><span class="badge ${stCls}">${stLbl}</span></td>
+              </tr>
+            `;
+          }).join('') || '<tr><td colspan="5" class="empty">Nenhum produto produzido ou vendido ainda.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
     <h2 class="sec">Custo de material por unidade produzida</h2>
     <div class="card tw" tabindex="0" role="region" aria-label="Custo de material por unidade produzida">
       <table>
