@@ -8,6 +8,9 @@ import { MaterialConsumptionsModule } from './modules/material-consumptions/mate
 import { MaterialEntriesModule } from './modules/material-entries/material-entries.module';
 import { MaterialLossesModule } from './modules/material-losses/material-losses.module';
 import { MaterialsModule } from './modules/materials/materials.module';
+import { ProductionsModule } from './modules/productions/productions.module';
+import { ProductsModule } from './modules/products/products.module';
+import { SalesModule } from './modules/sales/sales.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -22,6 +25,9 @@ import { PrismaModule } from './prisma/prisma.module';
     MaterialEntriesModule,
     MaterialConsumptionsModule,
     MaterialLossesModule,
+    ProductsModule,
+    ProductionsModule,
+    SalesModule,
   ],
   providers: [
     {
