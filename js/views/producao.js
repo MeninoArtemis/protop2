@@ -1,0 +1,265 @@
+/* PRODUÇÃO */
+const goalPct = p => (Number(p.goal) > 0 ? Math.round((Number(p.qty) || 0) / Number(p.goal) * 100) : null);
+
+const goalBadge = pct => pct === null
+  ? '—'
+  : `<span class="badge ${pct >= 100 ? 'pos' : pct >= 80 ? 'warn' : 'neg'}">${num(pct)}%</span>`;
+
+// Unidades diferentes não se somam: o total sai separado por unidade ("635 un · 120 kg")
+function unitTotals(list, fn) {
+  const m = {};
+  list.forEach(p => { m[punit(p)] = (m[punit(p)] || 0) + (Number(fn(p)) || 0); });
+  return Object.entries(m).map(([u, v]) => `${num(v)} ${esc(u)}`).join(' · ') || '0';
+}
+
+// Meta e produzido dos registros que têm meta, por unidade
+function unitGoals(list) {
+  const m = {};
+  list.filter(p => Number(p.goal) > 0).forEach(p => {
+    const u = punit(p);
+    m[u] = m[u] || { goal: 0, qty: 0 };
+    m[u].goal += Number(p.goal);
+    m[u].qty += Number(p.qty) || 0;
+  });
+  return m;
+}
+
+const goalsText = m => Object.entries(m).map(([u, g]) => `${num(g.goal)} ${esc(u)}`).join(' · ') || '—';
+
+function attainText(m) {
+  const e = Object.entries(m).map(([u, g]) => [u, Math.round(g.qty / g.goal * 100)]);
+  if (!e.length) return '—';
+  return e.length === 1 ? `${num(e[0][1])}%` : e.map(([u, p]) => `${num(p)}% ${esc(u)}`).join(' · ');
+}
+
+const productByName = name => {
+  const n = String(name || '').trim().toLowerCase();
+  return n ? S.products.find(p => p.name.toLowerCase() === n) : null;
+};
+
+// Ao escolher um produto cadastrado: preenche a unidade e a meta padrão
+function onProductChange() {
+  const p = productByName(val('pp'));
+  if (p) {
+    $('#pu').value = p.unit || 'un';
+    const g = $('#pg');
+    if (g && (!g.value || g.dataset.auto)) {
+      g.value = Number(p.goal) > 0 ? p.goal : '';
+      if (g.value) g.dataset.auto = '1'; else delete g.dataset.auto;
+    }
+  }
+  prevProduction();
+}
+
+function onGoalInput() {
+  const g = $('#pg');
+  if (g) delete g.dataset.auto;
+  prevProduction();
+}
+
+function prevProduction() {
+  const el = $('#pv');
+  if (!el) return;
+  const qty = nval('pq'), goal = nval('pg');
+  const unit = esc(val('pu').trim() || 'un');
+  if (goal <= 0) { el.innerHTML = 'Informe uma meta (opcional) para acompanhar o atingimento.'; return; }
+  const diff = qty - goal;
+  el.innerHTML = `Atingimento da meta: <b>${num(Math.round(qty / goal * 100))}%</b> · Diferença: <strong class="${diff < 0 ? 'neg' : 'pos'}">${diff > 0 ? '+' : ''}${num(diff)} ${unit}</strong>`;
+}
+
+function editProduction(id) {
+  EDIT.producao = id;
+  render();
+  scrollTo(0, 0);
+}
+
+function addProduction() {
+  const product = val('pp').trim(), qty = nval('pq');
+  if (!product || qty <= 0) return msg('Informe o produto e uma quantidade produzida maior que zero.');
+  const payload = {
+    date: val('pd') || today(),
+    product,
+    unit: val('pu').trim() || 'un',
+    area: val('pa').trim() || 'Produção',
+    qty,
+    goal: nval('pg'),
+    note: val('po').trim()
+  };
+
+  if (EDIT.producao) {
+    const idx = S.productions.findIndex(p => p.id === EDIT.producao);
+    if (idx !== -1) S.productions[idx] = { ...S.productions[idx], ...payload };
+    EDIT.producao = null;
+    save('Alterações salvas');
+    return render();
+  }
+
+  S.productions.unshift({ id: uid(), ...payload });
+  save();
+  render();
+}
+
+function delProduction(id) {
+  if (!confirm('Excluir este registro de produção?')) return;
+  S.productions = S.productions.filter(p => p.id !== id);
+  if (EDIT.producao === id) EDIT.producao = null;
+  save();
+  render();
+}
+
+function producao() {
+  const editing = EDIT.producao ? S.productions.find(p => p.id === EDIT.producao) : null;
+
+  const period = fp();
+  const goals = unitGoals(period);
+  const withGoal = period.filter(p => Number(p.goal) > 0).length;
+
+  // Custo de material por unidade produzida: consumo × produção do mesmo setor / linha
+  const areaKey = a => String(a || '').trim().toLowerCase();
+  const cons = fc();
+  const areas = new Map();
+  period.forEach(p => { if (!areas.has(areaKey(p.area))) areas.set(areaKey(p.area), p.area); });
+  const costRows = [...areas]
+    .map(([k, label]) => {
+      const recs = period.filter(p => areaKey(p.area) === k);
+      const units = new Set(recs.map(punit));
+      return {
+        label,
+        recs,
+        qty: sum(recs, p => p.qty),
+        cost: sum(cons.filter(c => areaKey(c.area) === k), c => c.cost),
+        unit: units.size === 1 ? [...units][0] : null
+      };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+
+  const allUnits = new Set(period.map(punit));
+  const costTotal = sum(costRows, r => r.cost);
+  const costPerUnit = allUnits.size === 1 && costTotal > 0 ? costTotal / sum(period, p => p.qty) : null;
+  const costSub = costPerUnit !== null ? 'Consumo de material ÷ produzido'
+    : !period.length ? 'Sem produção no período'
+    : allUnits.size > 1 ? 'Unidades diferentes: veja por setor'
+    : 'Sem consumo nos setores produzidos';
+
+  const list = period
+    .map(p => ({
+      p,
+      pct: goalPct(p),
+      search: [dt(p.date), p.product, p.area, num(p.qty), punit(p), num(p.goal), p.note || '']
+    }))
+    .filter(item => filterText(item.search));
+
+  const sorted = sortRows(list, 'producao', {
+    date: x => x.p.date,
+    product: x => x.p.product || '',
+    area: x => x.p.area || '',
+    qty: x => Number(x.p.qty) || 0,
+    goal: x => Number(x.p.goal) || 0,
+    pct: x => (x.pct === null ? -1 : x.pct)
+  });
+
+  const footGoals = unitGoals(sorted.map(x => x.p));
+  const footKeys = Object.keys(footGoals);
+  const footPct = footKeys.length === 1 ? Math.round(footGoals[footKeys[0]].qty / footGoals[footKeys[0]].goal * 100) : null;
+
+  const rows = sorted.map(({ p, pct }) => `
+    <tr>
+      <td>${dt(p.date)}</td>
+      <td>${esc(p.product)}</td>
+      <td>${esc(p.area)}</td>
+      <td class="r"><b>${num(p.qty)}</b> ${esc(punit(p))}</td>
+      <td class="r">${Number(p.goal) > 0 ? num(p.goal) : '—'}</td>
+      <td class="r">${goalBadge(pct)}</td>
+      <td class="cut" title="${esc(p.note || '')}">${esc(p.note || '—')}</td>
+      <td class="act">
+        <button class="e" onclick="editProduction('${p.id}')">Editar</button>
+        <button class="x" onclick="delProduction('${p.id}')">Excluir</button>
+      </td>
+    </tr>
+  `);
+
+  const costHtml = costRows.map(r => `
+    <tr>
+      <td>${esc(r.label)}</td>
+      <td class="r">${unitTotals(r.recs, p => p.qty)}</td>
+      <td class="r">${r.cost > 0 ? brl(r.cost) : '—'}</td>
+      <td class="r">${r.unit && r.cost > 0 ? `<b>${brl(r.cost / r.qty)}</b>/${esc(r.unit)}` : '—'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="empty">Sem produção no período.</td></tr>';
+
+  return `
+    ${periodBar()}
+    <div class="kpi-grid">
+      <div class="kpi"><small>Total produzido</small><b>${unitTotals(period, p => p.qty)}</b><span class="sub">${period.length} ${period.length === 1 ? 'registro' : 'registros'} no período</span></div>
+      <div class="kpi"><small>Custo de material / unidade</small><b>${costPerUnit === null ? '—' : `${brl(costPerUnit)}/${esc([...allUnits][0])}`}</b><span class="sub">${costSub}</span></div>
+      <div class="kpi"><small>Meta do período</small><b>${goalsText(goals)}</b><span class="sub">${withGoal} ${withGoal === 1 ? 'registro' : 'registros'} com meta</span></div>
+      <div class="kpi"><small>Atingimento da meta</small><b>${attainText(goals)}</b></div>
+    </div>
+    <div class="card fc${editing ? ' editing' : ''}">
+      <h2>${editing ? 'Editar registro de produção' : 'Registrar produção'}</h2>
+      <div class="grid">
+        <div><label>Data</label><input id="pd" type="date" value="${editing ? esc(editing.date) : today()}"></div>
+        <div><label>Produto</label><input id="pp" list="dl-products" value="${editing ? esc(editing.product) : ''}" placeholder="Ex: Sacola 40 × 50 cm (Mesclado)" oninput="onProductChange()"></div>
+        <div><label>Setor / Linha</label><input id="pa" list="dl-areas" value="${editing ? esc(editing.area) : ''}" placeholder="Ex: Extrusão 01 - Sacolas"></div>
+        <div><label>Quantidade produzida</label><input id="pq" type="number" min="0" step="any" value="${editing ? editing.qty : ''}" oninput="prevProduction()"></div>
+        <div><label>Unidade</label><input id="pu" value="${editing ? esc(punit(editing)) : 'un'}" placeholder="un, kg, L" oninput="prevProduction()"></div>
+        <div><label>Meta (opcional)</label><input id="pg" type="number" min="0" step="any" value="${editing && Number(editing.goal) > 0 ? editing.goal : ''}" oninput="onGoalInput()"></div>
+        <div class="span2"><label>Observação</label><input id="po" value="${editing ? esc(editing.note || '') : ''}" placeholder="Ex: Turno extra, parada de máquina"></div>
+      </div>
+      ${datalist('dl-products', uniq([...S.products.map(p => p.name), ...S.productions.map(p => p.product)]))}
+      ${areaDatalist()}
+      <div class="prev" id="pv"></div>
+      <div class="form-actions">
+        <button class="p" onclick="addProduction()">${editing ? 'Salvar alterações' : 'Registrar produção'}</button>
+        ${editing ? `<button class="s" onclick="cancelEdit('producao')">Cancelar</button>` : ''}
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    ${searchBar('Buscar produto, setor ou observação...')}
+    <div class="card tw" tabindex="0" role="region" aria-label="Registros de produção">
+      <table>
+        <thead>
+          <tr>
+            ${sortTh('producao', 'date', 'Data')}
+            ${sortTh('producao', 'product', 'Produto')}
+            ${sortTh('producao', 'area', 'Setor / Linha')}
+            ${sortTh('producao', 'qty', 'Produzido', 'r')}
+            ${sortTh('producao', 'goal', 'Meta', 'r')}
+            ${sortTh('producao', 'pct', '% da meta', 'r')}
+            <th scope="col">Observação</th>
+            <th scope="col" class="act"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.join('') || emptyRow(8, 'Nenhuma produção registrada no período.', true)}
+        </tbody>
+        ${sorted.length ? `
+          <tfoot>
+            <tr>
+              <td colspan="3">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
+              <td class="r">${unitTotals(sorted.map(x => x.p), p => p.qty)}</td>
+              <td class="r">${goalsText(footGoals)}</td>
+              <td class="r">${goalBadge(footPct)}</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        ` : ''}
+      </table>
+    </div>
+    <h2 class="sec">Custo de material por unidade produzida</h2>
+    <div class="card tw" tabindex="0" role="region" aria-label="Custo de material por unidade produzida">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Setor / Linha</th>
+            <th scope="col" class="r">Produzido</th>
+            <th scope="col" class="r">Consumo de material</th>
+            <th scope="col" class="r">Custo por unidade</th>
+          </tr>
+        </thead>
+        <tbody>${costHtml}</tbody>
+      </table>
+    </div>
+    <p class="hint">Cruza o consumo de material com a produção do mesmo setor / linha no período. Use o mesmo nome de setor nos dois registros; setores com mais de uma unidade não têm custo por unidade.</p>
+  `;
+}

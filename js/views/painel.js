@@ -1,0 +1,64 @@
+/* PAINEL */
+function painel() {
+  const e = fe(), c = fc(), l = fl(), x = fx(), v = fv();
+  const gastoCompras = sum(e, entryTotal);
+  const custoConsumo = sum(c, a => a.cost);
+  const custoPerdas = sum(l, a => a.cost);
+  const gastosGerais = sum(x, a => a.val);
+  const gastoFabrica = custoConsumo + custoPerdas + gastosGerais;
+  const faturamento = sum(v, saleTotal);
+  const resultado = faturamento - gastoFabrica;
+  const aReceber = sum(S.sales.filter(i => !i.paid), saleTotal);
+  const valorEstoque = sum(S.materials, m => matStats(m.id).stockValue);
+  const aPagar = sum(S.entries.filter(i => !i.paid), entryTotal) + sum(S.expenses.filter(i => !i.paid), i => i.val);
+  const low = S.materials.filter(m => (Number(m.min) || 0) > 0 && matStats(m.id).stock <= Number(m.min));
+  const pr = fp();
+  const pUnits = new Set(pr.map(punit));
+  const pFmt = pUnits.size === 1 ? n => `${num(n)} ${esc([...pUnits][0])}` : num;
+  const pLabel = (a, txt) => (pUnits.size > 1 ? `${txt} (${punit(a)})` : txt);
+
+  const pctPerda = custoConsumo > 0
+    ? `Equivale a ${(custoPerdas / custoConsumo * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do consumo`
+    : 'Sem consumo registrado no período';
+  const margemSub = faturamento > 0
+    ? `Margem de ${(resultado / faturamento * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% sobre vendas`
+    : 'Sem vendas no período';
+
+  return `
+    ${periodBar(`<button class="s bar-end" onclick="print()">${icon('print')} Imprimir / Salvar PDF</button>`)}
+    <div class="kpi-grid">
+      <div class="kpi kpi-main"><small>Faturamento (período)</small><b class="pos">${brl(faturamento)}</b><span class="sub">${v.length} ${v.length === 1 ? 'venda' : 'vendas'}</span></div>
+      <div class="kpi kpi-main"><small>Gasto da fábrica (período)</small><b class="neg">${brl(gastoFabrica)}</b></div>
+      <div class="kpi">
+        <small>Resultado (Vendas − Gastos)</small>
+        <b class="${resultado >= 0 ? 'pos' : 'neg'}">${brl(resultado)}</b>
+        <span class="sub">${margemSub}</span>
+      </div>
+      <div class="kpi"><small>Contas a receber</small><b class="${aReceber > 0 ? 'warn' : ''}">${brl(aReceber)}</b></div>
+      <div class="kpi"><small>Consumo de material</small><b>${brl(custoConsumo)}</b></div>
+      <div class="kpi">
+        <small>Perda de material</small>
+        <b class="neg">${brl(custoPerdas)}</b>
+        <span class="sub">${pctPerda}</span>
+      </div>
+      <div class="kpi"><small>Gastos gerais / contas</small><b>${brl(gastosGerais)}</b></div>
+      <div class="kpi"><small>Compras de material</small><b>${brl(gastoCompras)}</b></div>
+      <div class="kpi"><small>Saldo em estoque (custo)</small><b>${brl(valorEstoque)}</b></div>
+      <div class="kpi"><small>Contas a pagar</small><b>${brl(aPagar)}</b></div>
+    </div>
+    ${low.length ? `
+      <div class="alert-card" role="alert">
+        <div class="alert-head">${icon('alert')}<span>Material abaixo do mínimo</span></div>
+        <div class="alert-tags">${low.map(m => `<span class="alert-tag"><strong>${esc(m.name)}</strong> ${num(matStats(m.id).stock)} ${esc(m.unit)} (mín. ${num(m.min)})</span>`).join('')}</div>
+      </div>
+    ` : ''}
+    <div class="cols">
+      <div class="card"><h2>Vendas por produto</h2>${topBars(v, a => a.product, saleTotal)}</div>
+      <div class="card"><h2>Vendas por cliente</h2>${topBars(v, a => a.customer || 'Sem cliente', saleTotal)}</div>
+      <div class="card"><h2>Perda de material por motivo</h2>${topBars(l, a => a.reason, a => a.cost)}</div>
+      <div class="card"><h2>Consumo por setor / linha</h2>${topBars(c, a => a.area, a => a.cost)}</div>
+      <div class="card"><h2>Produção por setor / linha</h2>${topBars(pr, a => pLabel(a, a.area), a => a.qty, pFmt)}</div>
+      <div class="card"><h2>Produção por produto</h2>${topBars(pr, a => pLabel(a, a.product), a => a.qty, pFmt)}</div>
+    </div>
+  `;
+}
