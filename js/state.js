@@ -90,9 +90,9 @@ const demoState = () => ({
   ],
   expenses: [
     { id: 'x1', date: '2026-11-05', cat: 'Energia (Fábrica)', desc: 'Energia trifásica — extrusoras e corte/solda', val: 3450, paid: true, due: '2026-11-15' },
-    { id: 'x2', date: '2026-11-10', cat: 'Aluguel / Estrutura', desc: 'Aluguel do galpão industrial', val: 2800, paid: true, due: '2026-11-12' },
+    { id: 'x2', date: '2026-11-10', cat: 'Aluguel / Galpão', desc: 'Aluguel do galpão industrial', val: 2800, paid: true, due: '2026-11-12' },
     { id: 'x3', date: '2026-11-16', cat: 'Manutenção', desc: 'Troca de resistência e lâmina de corte/solda', val: 680, paid: false, due: '2026-12-04' },
-    { id: 'x4', date: '2026-11-25', cat: 'Frete / Transporte', desc: 'Frete de entrega regional', val: 540, paid: false, due: '2026-12-09' }
+    { id: 'x4', date: '2026-11-25', cat: 'Transporte / Frete', desc: 'Frete de entrega regional', val: 540, paid: false, due: '2026-12-09' }
   ]
 });
 

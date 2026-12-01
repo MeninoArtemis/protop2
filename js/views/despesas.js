@@ -1,5 +1,5 @@
 /* GASTOS GERAIS DA FÁBRICA */
-const EXPENSE_CATS = ['Energia (Fábrica)', 'Manutenção', 'Água', 'Aluguel / Galpão', 'Outros gastos'];
+const EXPENSE_CATS = ['Energia (Fábrica)', 'Manutenção', 'Água', 'Aluguel / Galpão', 'Transporte / Frete', 'Outros gastos'];
 
 function editExpense(id) {
   EDIT.despesas = id;
