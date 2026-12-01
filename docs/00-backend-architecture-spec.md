@@ -26,15 +26,17 @@ Construir um backend **monolítico modular** em **NestJS + TypeScript** para sub
 protop2/
 ├── docker-compose.yml                # PostgreSQL 16 + container da API NestJS
 ├── docs/
-│   ├── backend/                      # Documentação técnica e guia de integração p/ Next.js
-│   │   ├── architecture.md
-│   │   ├── authentication.md
-│   │   ├── api-reference.md
-│   │   └── legacy-migration.md
-│   └── superpowers/
-│       ├── specs/
-│       │   └── 2026-12-01-backend-mvp-design.md
-│       └── plans/                    # Planos detalhados por etapa (Stage 1 a Stage 4)
+│   ├── README.md                     # Índice geral da documentação e etapas
+│   ├── 00-backend-architecture-spec.md
+│   ├── stage-1-foundation-and-auth.md
+│   ├── stage-2-materials-and-inventory.md
+│   ├── stage-3-products-production-and-sales.md
+│   ├── stage-4-finance-dashboard-backups-and-docs.md
+│   └── backend/                      # Documentação técnica final p/ futuro Next.js
+│       ├── architecture.md
+│       ├── authentication.md
+│       ├── api-reference.md
+│       └── legacy-migration.md
 └── backend/                          # Monolito Modular NestJS (TypeScript)
     ├── Dockerfile
     ├── .env.example
