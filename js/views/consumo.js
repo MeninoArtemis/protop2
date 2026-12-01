@@ -56,7 +56,7 @@ function delConsumption(id) {
 }
 
 function consumo() {
-  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba Cadastros e planilha.</div>';
+  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba <strong>Estoque materiais</strong>.<div class="bar" style="justify-content:center;margin-top:12px"><button class="p" onclick="go(\'estoque\')">Ir para Estoque materiais</button></div></div>';
 
   const editing = EDIT.consumo ? S.consumptions.find(c => c.id === EDIT.consumo) : null;
 
@@ -81,11 +81,11 @@ function consumo() {
 
   const rows = sorted.map(({ c, matName }) => `
     <tr>
-      <td>${dt(c.date)}</td>
-      <td>${esc(matName)}</td>
-      <td>${esc(c.area)}</td>
-      <td class="r">${num(c.qty)}</td>
-      <td class="r">${brl(c.cost)}</td>
+      <td data-label="Data">${dt(c.date)}</td>
+      <td data-label="Material" class="card-title">${esc(matName)}</td>
+      <td data-label="Setor / Linha">${esc(c.area)}</td>
+      <td data-label="Qtd" class="r">${num(c.qty)}</td>
+      <td data-label="Custo" class="r">${brl(c.cost)}</td>
       <td class="act">
         <button class="e" onclick="editConsumption('${c.id}')">Editar</button>
         <button class="x" onclick="delConsumption('${c.id}')">Excluir</button>
@@ -112,7 +112,16 @@ function consumo() {
       <div class="msg" id="msg"></div>
     </div>
     ${searchBar()}
-    <div class="card tw" tabindex="0" role="region" aria-label="Consumo de materiais">
+    ${mobileSort('consumo', [
+      ['', 'Padrão (mais recentes)'],
+      ['date:-1', 'Data (mais recente)'],
+      ['date:1', 'Data (mais antiga)'],
+      ['mat:1', 'Material (A–Z)'],
+      ['area:1', 'Setor / Linha (A–Z)'],
+      ['qty:-1', 'Qtd (maior)'],
+      ['cost:-1', 'Custo (maior)']
+    ])}
+    <div class="card tw tw-cards" tabindex="0" role="region" aria-label="Consumo de materiais">
       <table>
         <thead>
           <tr>
@@ -130,10 +139,10 @@ function consumo() {
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="3">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
-              <td class="r">${num(totalQty)}</td>
-              <td class="r">${brl(totalCost)}</td>
-              <td></td>
+              <td colspan="3" class="tfoot-title">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
+              <td data-label="Qtd total" class="r">${num(totalQty)}</td>
+              <td data-label="Custo total" class="r">${brl(totalCost)}</td>
+              <td class="tfoot-spacer"></td>
             </tr>
           </tfoot>
         ` : ''}

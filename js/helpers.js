@@ -20,18 +20,87 @@ const ICONS = {
 
 const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ''}"/></svg>`;
 
-function save(label = 'Salvo neste navegador') {
+let dbFileHandle = null;
+
+async function writeDbFile() {
+  if (!dbFileHandle) return false;
+  try {
+    const writable = await dbFileHandle.createWritable();
+    await writable.write(JSON.stringify(S, null, 2));
+    await writable.close();
+    const el = $('#cs');
+    if (el) el.textContent = `JSON: ${dbFileHandle.name}`;
+    return true;
+  } catch (_) {
+    dbFileHandle = null;
+    const el = $('#cs');
+    if (el) el.textContent = 'Erro ao gravar JSON (salvo no navegador)';
+    return false;
+  }
+}
+
+function applyImportedState(parsed, label = 'Banco JSON carregado') {
+  if (!parsed || !Array.isArray(parsed.materials)) {
+    alert('JSON inválido para este sistema.');
+    return false;
+  }
+  S = { ...emptyState(), ...parsed };
+  resetEdits();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {}
   const el = $('#cs');
   if (el) el.textContent = label;
+  render();
+  return true;
 }
 
-function loadDemo() {
-  if (!confirm('Carregar dados de exemplo da fábrica de sacolas e sacos de lixo?')) return;
-  S = demoState();
-  resetEdits();
-  save('Dados de exemplo carregados');
-  render();
+async function connectJsonDb() {
+  if (!window.showOpenFilePicker) {
+    const fallback = $('#top-imp-json');
+    if (fallback) { fallback.click(); return; }
+    return alert('Seu navegador não suporta gravação direta em arquivo. Use "Importar backup (JSON)" na aba Planilha e backup.');
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      types: [{ description: 'Banco de dados JSON', accept: { 'application/json': ['.json'] } }],
+      multiple: false
+    });
+    const file = await handle.getFile();
+    const text = await file.text();
+    const parsed = text.trim() ? JSON.parse(text) : emptyState();
+    dbFileHandle = handle;
+    applyImportedState(parsed, `JSON conectado: ${handle.name}`);
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      alert('Não foi possível abrir o arquivo JSON.');
+    }
+  }
+}
+
+async function createJsonDb() {
+  if (!window.showSaveFilePicker) {
+    downloadFile(`banco-fabrica-${today()}.json`, JSON.stringify(S, null, 2), 'application/json');
+    return;
+  }
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'banco-fabrica.json',
+      types: [{ description: 'Banco de dados JSON', accept: { 'application/json': ['.json'] } }]
+    });
+    dbFileHandle = handle;
+    await writeDbFile();
+    render();
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      alert('Não foi possível criar o arquivo JSON.');
+    }
+  }
+}
+
+function save(label = 'Salvo neste navegador') {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {}
+  const el = $('#cs');
+  if (el) el.textContent = dbFileHandle ? `Salvando em ${dbFileHandle.name}...` : label;
+  if (dbFileHandle) writeDbFile();
 }
 
 function clearAll() {
@@ -40,7 +109,8 @@ function clearAll() {
   resetEdits();
   try { localStorage.removeItem(KEY); } catch (_) {}
   const el = $('#cs');
-  if (el) el.textContent = 'Sistema zerado';
+  if (el) el.textContent = dbFileHandle ? `JSON zerado: ${dbFileHandle.name}` : 'Sistema zerado';
+  if (dbFileHandle) writeDbFile();
   render();
 }
 
@@ -104,6 +174,9 @@ const fl = () => S.losses.filter(x => inPeriod(x.date));
 const fp = () => S.productions.filter(x => inPeriod(x.date));
 const fv = () => S.sales.filter(x => inPeriod(x.date));
 const fx = () => S.expenses.filter(x => inPeriod(x.date));
+const fcr = () => (S.partnerCredits || []).filter(x => inPeriod(x.date));
+const expKind = x => (x && x.kind === 'investimento' ? 'investimento' : 'operacional');
+const prodLine = p => (p && p.line ? p.line : 'Sem linha');
 
 const matOptions = (selectedId = '') => S.materials
   .map(m => `<option value="${m.id}"${m.id === selectedId ? ' selected' : ''}>${esc(m.name)} (saldo: ${num(matStats(m.id).stock)} ${esc(m.unit)})</option>`)
@@ -213,6 +286,28 @@ function toggleSort(table, key) {
     SORT[table] = { key, dir: 1 };
   }
   render();
+}
+
+function setSort(table, spec) {
+  if (!spec) {
+    delete SORT[table];
+  } else {
+    const [key, dir] = spec.split(':');
+    SORT[table] = { key, dir: Number(dir) || 1 };
+  }
+  render();
+}
+
+function mobileSort(table, options) {
+  const cur = SORT[table] ? `${SORT[table].key}:${SORT[table].dir}` : '';
+  return `
+    <div class="mobile-sort">
+      <label for="sort-${table}">Ordenar por</label>
+      <select id="sort-${table}" onchange="setSort('${table}', this.value)">
+        ${options.map(([v, l]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}
+      </select>
+    </div>
+  `;
 }
 
 function sortTh(table, key, label, cls = '') {

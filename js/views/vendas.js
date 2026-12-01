@@ -130,15 +130,15 @@ function vendas() {
 
   const rows = sorted.map(({ v, total }) => `
     <tr>
-      <td>${dt(v.date)}</td>
-      <td>${esc(v.product)}</td>
-      <td>${esc(v.customer || '—')}</td>
-      <td class="r"><b>${num(v.qty)}</b> ${esc(punit(v))}</td>
-      <td class="r">${brl(v.unitPrice)}</td>
-      <td class="r">${Number(v.discount) > 0 ? brl(v.discount) : '—'}</td>
-      <td class="r"><b class="pos">${brl(total)}</b></td>
-      <td>${saleStatusBadge(v)}</td>
-      <td class="cut" title="${esc(v.note || '')}">${esc(v.note || '—')}</td>
+      <td data-label="Data">${dt(v.date)}</td>
+      <td data-label="Produto" class="card-title">${esc(v.product)}</td>
+      <td data-label="Cliente">${esc(v.customer || '—')}</td>
+      <td data-label="Qtd" class="r"><b>${num(v.qty)}</b> ${esc(punit(v))}</td>
+      <td data-label="Unitário" class="r">${brl(v.unitPrice)}</td>
+      <td data-label="Desconto" class="r">${Number(v.discount) > 0 ? brl(v.discount) : '—'}</td>
+      <td data-label="Total" class="r"><b class="pos">${brl(total)}</b></td>
+      <td data-label="Situação">${saleStatusBadge(v)}</td>
+      <td data-label="Observação" class="cut" title="${esc(v.note || '')}">${esc(v.note || '—')}</td>
       <td class="act">
         ${!v.paid ? `<button class="s" onclick="toggleSalePaid('${v.id}')">Receber</button>` : ''}
         <button class="e" onclick="editSale('${v.id}')">Editar</button>
@@ -189,7 +189,16 @@ function vendas() {
       <div class="msg" id="msg"></div>
     </div>
     ${searchBar('Buscar produto, cliente, situação ou observação...')}
-    <div class="card tw" tabindex="0" role="region" aria-label="Registros de vendas">
+    ${mobileSort('vendas', [
+      ['', 'Padrão (mais recentes)'],
+      ['date:-1', 'Data (mais recente)'],
+      ['date:1', 'Data (mais antiga)'],
+      ['product:1', 'Produto (A–Z)'],
+      ['customer:1', 'Cliente (A–Z)'],
+      ['total:-1', 'Total (maior)'],
+      ['paid:1', 'Situação (A receber primeiro)']
+    ])}
+    <div class="card tw tw-cards" tabindex="0" role="region" aria-label="Registros de vendas">
       <table>
         <thead>
           <tr>
@@ -211,12 +220,12 @@ function vendas() {
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="3">Total (${sorted.length} ${sorted.length === 1 ? 'venda' : 'vendas'})</td>
-              <td class="r">${footQty}</td>
-              <td></td>
-              <td class="r">${footDiscount > 0 ? brl(footDiscount) : '—'}</td>
-              <td class="r">${brl(footTotal)}</td>
-              <td colspan="3"></td>
+              <td colspan="3" class="tfoot-title">Total (${sorted.length} ${sorted.length === 1 ? 'venda' : 'vendas'})</td>
+              <td data-label="Qtd total" class="r">${footQty}</td>
+              <td class="tfoot-spacer"></td>
+              <td data-label="Desconto total" class="r">${footDiscount > 0 ? brl(footDiscount) : '—'}</td>
+              <td data-label="Total vendas" class="r">${brl(footTotal)}</td>
+              <td colspan="3" class="tfoot-spacer"></td>
             </tr>
           </tfoot>
         ` : ''}

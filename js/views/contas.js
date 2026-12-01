@@ -11,7 +11,7 @@ function togglePaid(kind, id) {
 function contas() {
   const raw = [
     ...S.entries.filter(e => !e.paid).map(e => ({ kind: 'e', id: e.id, due: e.due || '', desc: `Compra material: ${mname(e.mid)} (${e.supplier || '—'})`, v: entryTotal(e) })),
-    ...S.expenses.filter(x => !x.paid).map(x => ({ kind: 'x', id: x.id, due: x.due || '', desc: `Gasto (${x.cat}): ${x.desc}`, v: Number(x.val) || 0 }))
+    ...S.expenses.filter(x => !x.paid).map(x => ({ kind: 'x', id: x.id, due: x.due || '', desc: `${expKind(x) === 'investimento' ? 'Investimento' : 'Gasto'} (${x.cat}): ${x.desc}`, v: Number(x.val) || 0 }))
   ].map(r => ({ ...r, st: dueStatus(r.due) }));
 
   const sorted = sortRows(raw, 'contas', {
@@ -24,7 +24,14 @@ function contas() {
   const totalDue = sum(sorted, r => r.v);
 
   return `
-    <div class="card tw" tabindex="0" role="region" aria-label="Contas a pagar">
+    ${mobileSort('contas', [
+      ['due:1', 'Vencimento (mais próximo)'],
+      ['due:-1', 'Vencimento (mais distante)'],
+      ['status:1', 'Situação (vencidas primeiro)'],
+      ['v:-1', 'Valor (maior)'],
+      ['desc:1', 'Descrição (A–Z)']
+    ])}
+    <div class="card tw tw-cards" tabindex="0" role="region" aria-label="Contas a pagar">
       <table>
         <thead>
           <tr>
@@ -38,10 +45,10 @@ function contas() {
         <tbody>
           ${sorted.map(r => `
             <tr>
-              <td>${dt(r.due)}</td>
-              <td><span class="badge ${r.st.cls}">${r.st.label}</span></td>
-              <td>${esc(r.desc)}</td>
-              <td class="r"><b>${brl(r.v)}</b></td>
+              <td data-label="Vencimento">${dt(r.due)}</td>
+              <td data-label="Situação"><span class="badge ${r.st.cls}">${r.st.label}</span></td>
+              <td data-label="Descrição" class="card-title">${esc(r.desc)}</td>
+              <td data-label="Valor a pagar" class="r"><b>${brl(r.v)}</b></td>
               <td class="act"><button class="s" onclick="togglePaid('${r.kind}','${r.id}')">Marcar pago</button></td>
             </tr>
           `).join('') || '<tr><td colspan="5" class="empty">Nenhuma conta a pagar em aberto.</td></tr>'}
@@ -49,9 +56,9 @@ function contas() {
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="3">Total (${sorted.length} ${sorted.length === 1 ? 'conta' : 'contas'})</td>
-              <td class="r">${brl(totalDue)}</td>
-              <td></td>
+              <td colspan="3" class="tfoot-title">Total (${sorted.length} ${sorted.length === 1 ? 'conta' : 'contas'})</td>
+              <td data-label="Valor total" class="r">${brl(totalDue)}</td>
+              <td class="tfoot-spacer"></td>
             </tr>
           </tfoot>
         ` : ''}

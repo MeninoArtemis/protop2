@@ -7,19 +7,39 @@ const TABS = [
   ['producao', 'Produção'],
   ['vendas', 'Vendas'],
   ['despesas', 'Gastos gerais'],
+  ['creditos', 'Crédito de sócio'],
   ['contas', 'A pagar'],
-  ['cadastros', 'Cadastros e planilha']
+  ['cadastros', 'Planilha e backup']
 ];
+
+let NAV_OPEN = false;
+
+function syncNavToggle() {
+  const wrap = $('#nav-wrap');
+  const btn = $('#nav-toggle');
+  if (wrap) wrap.classList.toggle('open', NAV_OPEN);
+  if (btn) {
+    btn.setAttribute('aria-expanded', NAV_OPEN ? 'true' : 'false');
+    const ico = btn.querySelector('.nav-toggle-ico');
+    if (ico) ico.textContent = NAV_OPEN ? '✕' : '☰';
+  }
+}
+
+function toggleNav() {
+  NAV_OPEN = !NAV_OPEN;
+  syncNavToggle();
+}
 
 function go(t) {
   tab = t;
   Q = '';
+  NAV_OPEN = false;
   resetEdits();
   render();
   scrollTo(0, 0);
 }
 
-const VIEWS = { painel, estoque, entradas, consumo, perdas, producao, vendas, despesas, contas, cadastros };
+const VIEWS = { painel, estoque, entradas, consumo, perdas, producao, vendas, despesas, creditos, contas, cadastros };
 
 function render() {
   const active = document.activeElement;
@@ -31,15 +51,24 @@ function render() {
   const openSalesCount = S.sales.filter(v => !v.paid).length;
   const openBillsCount = S.entries.filter(e => !e.paid).length + S.expenses.filter(x => !x.paid).length;
 
+  const activeTab = TABS.find(([k]) => k === tab) || TABS[0];
+  const badgeFor = k => {
+    if (k === 'estoque' && lowCount > 0) return `<span class="tab-badge warn" title="${lowCount} abaixo do mínimo">${lowCount}</span>`;
+    if (k === 'vendas' && openSalesCount > 0) return `<span class="tab-badge warn" title="${openSalesCount} a receber">${openSalesCount}</span>`;
+    if (k === 'contas' && openBillsCount > 0) return `<span class="tab-badge neg" title="${openBillsCount} em aberto">${openBillsCount}</span>`;
+    return '';
+  };
+
+  const navToggle = $('#nav-toggle');
+  if (navToggle) {
+    navToggle.innerHTML = `<span class="nav-toggle-lbl"><span class="nav-toggle-cap">Menu:</span> <strong>${activeTab[1]}</strong>${badgeFor(activeTab[0])}</span><span class="nav-toggle-ico" aria-hidden="true">${NAV_OPEN ? '✕' : '☰'}</span>`;
+  }
+
   $('#nav').innerHTML = TABS
-    .map(([k, l]) => {
-      let badge = '';
-      if (k === 'estoque' && lowCount > 0) badge = `<span class="tab-badge warn" title="${lowCount} abaixo do mínimo">${lowCount}</span>`;
-      if (k === 'vendas' && openSalesCount > 0) badge = `<span class="tab-badge warn" title="${openSalesCount} a receber">${openSalesCount}</span>`;
-      if (k === 'contas' && openBillsCount > 0) badge = `<span class="tab-badge neg" title="${openBillsCount} em aberto">${openBillsCount}</span>`;
-      return `<button class="${k === tab ? 'on' : ''}" onclick="go('${k}')">${l}${badge}</button>`;
-    })
+    .map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" onclick="go('${k}')">${l}${badgeFor(k)}</button>`)
     .join('');
+
+  syncNavToggle();
 
   $('#view').innerHTML = VIEWS[tab]();
   if (!$('#cs').textContent) $('#cs').textContent = 'LocalStorage ativo';

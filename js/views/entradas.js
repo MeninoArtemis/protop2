@@ -76,7 +76,7 @@ function delEntry(id) {
 }
 
 function entradas() {
-  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba Cadastros e planilha.</div>';
+  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba <strong>Estoque materiais</strong>.<div class="bar" style="justify-content:center;margin-top:12px"><button class="p" onclick="go(\'estoque\')">Ir para Estoque materiais</button></div></div>';
 
   const editing = EDIT.entradas ? S.entries.find(e => e.id === EDIT.entradas) : null;
   const defaultMat = editing ? mat(editing.mid) : S.materials[0];
@@ -105,12 +105,12 @@ function entradas() {
 
   const rows = sorted.map(({ e, matName, total }) => `
     <tr>
-      <td>${dt(e.date)}</td>
-      <td>${esc(matName)}</td>
-      <td class="r">${num(e.qty)}</td>
-      <td class="r">${brl(total)}</td>
-      <td>${esc(e.supplier || '—')}</td>
-      <td>${e.paid ? '<span class="badge pos">Pago</span>' : '<span class="badge neg">A pagar</span>'}</td>
+      <td data-label="Data">${dt(e.date)}</td>
+      <td data-label="Material" class="card-title">${esc(matName)}</td>
+      <td data-label="Qtd" class="r">${num(e.qty)}</td>
+      <td data-label="Gasto total" class="r">${brl(total)}</td>
+      <td data-label="Fornecedor">${esc(e.supplier || '—')}</td>
+      <td data-label="Status">${e.paid ? '<span class="badge pos">Pago</span>' : '<span class="badge neg">A pagar</span>'}</td>
       <td class="act">
         <button class="e" onclick="editEntry('${e.id}')">Editar</button>
         <button class="x" onclick="delEntry('${e.id}')">Excluir</button>
@@ -140,7 +140,21 @@ function entradas() {
       <div class="msg" id="msg"></div>
     </div>
     ${searchBar()}
-    <div class="card tw" tabindex="0" role="region" aria-label="Compras e entradas de materiais">
+    ${mobileSort('entradas', [
+      ['', 'Padrão (mais recentes)'],
+      ['date:-1', 'Data (mais recente)'],
+      ['date:1', 'Data (mais antiga)'],
+      ['mat:1', 'Material (A–Z)'],
+      ['mat:-1', 'Material (Z–A)'],
+      ['qty:-1', 'Qtd (maior)'],
+      ['qty:1', 'Qtd (menor)'],
+      ['total:-1', 'Gasto total (maior)'],
+      ['total:1', 'Gasto total (menor)'],
+      ['supplier:1', 'Fornecedor (A–Z)'],
+      ['paid:1', 'Status (A pagar primeiro)'],
+      ['paid:-1', 'Status (Pago primeiro)']
+    ])}
+    <div class="card tw tw-cards" tabindex="0" role="region" aria-label="Compras e entradas de materiais">
       <table>
         <thead>
           <tr>
@@ -159,10 +173,10 @@ function entradas() {
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="2">Total (${sorted.length} ${sorted.length === 1 ? 'entrada' : 'entradas'})</td>
-              <td class="r">${num(totalQty)}</td>
-              <td class="r">${brl(totalVal)}</td>
-              <td colspan="3"></td>
+              <td colspan="2" class="tfoot-title">Total (${sorted.length} ${sorted.length === 1 ? 'entrada' : 'entradas'})</td>
+              <td data-label="Qtd total" class="r">${num(totalQty)}</td>
+              <td data-label="Gasto total" class="r">${brl(totalVal)}</td>
+              <td colspan="3" class="tfoot-spacer"></td>
             </tr>
           </tfoot>
         ` : ''}

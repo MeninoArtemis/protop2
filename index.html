@@ -25,11 +25,16 @@
           <small id="cs" aria-live="polite"></small>
         </div>
         <button class="s" id="theme-btn" onclick="cycleTheme()" title="Alternar tema">Tema: Auto</button>
-        <button class="s" onclick="loadDemo()">Dados exemplo</button>
+        <button class="s" onclick="connectJsonDb()" title="Abrir arquivo JSON como banco de dados">Abrir JSON</button>
+        <button class="s" onclick="createJsonDb()" title="Criar ou salvar banco de dados em arquivo JSON">Salvar JSON</button>
         <button class="s" onclick="clearAll()">Limpar dados</button>
+        <input id="top-imp-json" type="file" accept=".json" style="display:none" onchange="importJson(this)">
       </div>
     </header>
-    <nav id="nav" aria-label="Navegação principal"></nav>
+    <div class="nav-wrap" id="nav-wrap">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav" onclick="toggleNav()"></button>
+      <nav id="nav" aria-label="Navegação principal"></nav>
+    </div>
     <main id="view"></main>
   </div>
   <script src="js/state.js"></script>
@@ -42,6 +47,7 @@
   <script src="js/views/producao.js"></script>
   <script src="js/views/vendas.js"></script>
   <script src="js/views/despesas.js"></script>
+  <script src="js/views/creditos.js"></script>
   <script src="js/views/contas.js"></script>
   <script src="js/views/cadastros.js"></script>
   <script src="app.js"></script>

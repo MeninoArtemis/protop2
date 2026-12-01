@@ -158,12 +158,49 @@ h2.sec { margin: 22px 0 10px; }
 }
 
 /* Segmented Tab Navigation */
+.nav-wrap {
+  margin-bottom: 18px;
+}
+
+.nav-toggle {
+  display: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 11px;
+  color: var(--tx);
+  font: inherit;
+  font-size: 14px;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-toggle-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-toggle-cap {
+  color: var(--mu);
+  font-weight: 500;
+}
+
+.nav-toggle-ico {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--mu);
+}
+
 nav {
   display: flex;
   gap: 2px;
   overflow-x: auto;
   padding: 4px;
-  margin-bottom: 18px;
   background: var(--surface);
   border: 1px solid var(--bd);
   border-radius: 11px;
@@ -627,11 +664,170 @@ th.sortable.sorted .sort-ind { opacity: 1; }
 
 .backup-col .bar { margin-bottom: 0; }
 
+.mobile-sort {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mobile-sort label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--mu);
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 860px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi.kpi-main { grid-column: span 2; }
   .backup-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  input, select, textarea { font-size: 16px; }
+  .nav-toggle { display: flex; }
+  .nav-wrap nav { display: none; margin-top: 8px; }
+  .nav-wrap.open nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    overflow: visible;
+  }
+  .nav-wrap.open nav button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left;
+    white-space: normal;
+    padding: 8px 10px;
+    font-size: 13.5px;
+  }
+  .mobile-sort { display: flex; }
+  .mobile-sort select { flex: 1; min-height: 44px; }
+
+  .tw-cards {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .tw-cards table,
+  .tw-cards tbody,
+  .tw-cards tfoot,
+  .tw-cards tr,
+  .tw-cards td {
+    display: block;
+    width: 100%;
+  }
+
+  .tw-cards thead {
+    display: none;
+  }
+
+  .tw-cards tbody tr,
+  .tw-cards tfoot tr {
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--bd);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .tw-cards tfoot tr {
+    background: var(--surface);
+    border-color: var(--bd-strong);
+    margin-bottom: 0;
+  }
+
+  .tw-cards tbody td,
+  .tw-cards tfoot td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+    border: 0;
+    border-bottom: 1px solid var(--bd);
+    background: transparent;
+    font-size: 14px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .tw-cards tbody tr:hover td { background: transparent; }
+  .tw-cards tbody td.cut { max-width: none; overflow: visible; text-overflow: clip; color: var(--tx); }
+
+  .tw-cards tbody td[data-label]::before,
+  .tw-cards tfoot td[data-label]::before {
+    content: attr(data-label);
+    color: var(--mu);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    flex: none;
+  }
+
+  .tw-cards tbody td.card-title {
+    order: -1;
+    display: block;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tx);
+    padding: 2px 0 10px;
+    border-bottom: 1px solid var(--bd);
+  }
+
+  .tw-cards tbody td.card-title::before {
+    display: none;
+  }
+
+  .tw-cards tbody td.act {
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 0 2px;
+    border-bottom: 0;
+    width: 100%;
+  }
+
+  .tw-cards tbody td.act button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .tw-cards tbody td.empty {
+    display: block;
+    text-align: center;
+    border-bottom: 0;
+    padding: 18px 8px;
+  }
+
+  .tw-cards tfoot td.tfoot-title {
+    display: block;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 2px 0 8px;
+  }
+
+  .tw-cards tfoot td:nth-last-child(2) {
+    border-bottom: 0;
+  }
+
+  .tw-cards tfoot td.tfoot-spacer {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {

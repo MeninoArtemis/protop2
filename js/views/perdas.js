@@ -67,7 +67,7 @@ function delLoss(id) {
 }
 
 function perdas() {
-  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba Cadastros e planilha.</div>';
+  if (!S.materials.length) return '<div class="card empty">Cadastre um material primeiro na aba <strong>Estoque materiais</strong>.<div class="bar" style="justify-content:center;margin-top:12px"><button class="p" onclick="go(\'estoque\')">Ir para Estoque materiais</button></div></div>';
 
   const editing = EDIT.perdas ? S.losses.find(l => l.id === EDIT.perdas) : null;
 
@@ -101,13 +101,13 @@ function perdas() {
 
   const rows = sorted.map(({ l, matName }) => `
     <tr>
-      <td>${dt(l.date)}</td>
-      <td>${esc(matName)}</td>
-      <td>${esc(l.area)}</td>
-      <td>${lossKindBadge(l)}</td>
-      <td class="r">${num(l.qty)}</td>
-      <td class="r"><span class="${lossKind(l) === 'reaproveitavel' ? 'warn' : 'neg'}">${brl(l.cost)}</span></td>
-      <td>${esc(l.reason)}</td>
+      <td data-label="Data">${dt(l.date)}</td>
+      <td data-label="Material" class="card-title">${esc(matName)}</td>
+      <td data-label="Setor">${esc(l.area)}</td>
+      <td data-label="Tipo">${lossKindBadge(l)}</td>
+      <td data-label="Qtd" class="r">${num(l.qty)}</td>
+      <td data-label="Valor (R$)" class="r"><span class="${lossKind(l) === 'reaproveitavel' ? 'warn' : 'neg'}">${brl(l.cost)}</span></td>
+      <td data-label="Motivo">${esc(l.reason)}</td>
       <td class="act">
         <button class="e" onclick="editLoss('${l.id}')">Editar</button>
         <button class="x" onclick="delLoss('${l.id}')">Excluir</button>
@@ -147,7 +147,16 @@ function perdas() {
       <div class="msg" id="msg"></div>
     </div>
     ${searchBar('Buscar material, setor, tipo ou motivo...')}
-    <div class="card tw" tabindex="0" role="region" aria-label="Aparas e perdas de materiais">
+    ${mobileSort('perdas', [
+      ['', 'Padrão (mais recentes)'],
+      ['date:-1', 'Data (mais recente)'],
+      ['date:1', 'Data (mais antiga)'],
+      ['mat:1', 'Material (A–Z)'],
+      ['kind:1', 'Tipo (A–Z)'],
+      ['qty:-1', 'Qtd (maior)'],
+      ['cost:-1', 'Valor (maior)']
+    ])}
+    <div class="card tw tw-cards" tabindex="0" role="region" aria-label="Aparas e perdas de materiais">
       <table>
         <thead>
           <tr>
@@ -167,10 +176,10 @@ function perdas() {
         ${sorted.length ? `
           <tfoot>
             <tr>
-              <td colspan="4">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
-              <td class="r">${num(totalQty)}</td>
-              <td class="r"><span class="neg">${brl(totalCost)}</span></td>
-              <td colspan="2"></td>
+              <td colspan="4" class="tfoot-title">Total (${sorted.length} ${sorted.length === 1 ? 'registro' : 'registros'})</td>
+              <td data-label="Qtd total" class="r">${num(totalQty)}</td>
+              <td data-label="Valor total" class="r"><span class="neg">${brl(totalCost)}</span></td>
+              <td colspan="2" class="tfoot-spacer"></td>
             </tr>
           </tfoot>
         ` : ''}
