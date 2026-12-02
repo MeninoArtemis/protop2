@@ -97,6 +97,10 @@ async function createJsonDb() {
 }
 
 function save(label = 'Salvo neste navegador') {
+  if (typeof API_READY !== 'undefined' && API_READY) {
+    queueApiSave(label);
+    return;
+  }
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {}
   const el = $('#cs');
   if (el) el.textContent = dbFileHandle ? `Salvando em ${dbFileHandle.name}...` : label;
@@ -105,6 +109,11 @@ function save(label = 'Salvo neste navegador') {
 
 function clearAll() {
   if (!confirm('Apagar todos os dados e voltar ao sistema zerado?')) return;
+  if (typeof API_READY !== 'undefined' && API_READY) {
+    if (!confirm('Esta ação apagará os dados operacionais compartilhados no servidor. Continuar?')) return;
+    resetApiData();
+    return;
+  }
   S = emptyState();
   resetEdits();
   try { localStorage.removeItem(KEY); } catch (_) {}

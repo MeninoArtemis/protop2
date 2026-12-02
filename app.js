@@ -96,5 +96,4 @@ function render() {
   }
 }
 
-applyTheme();
-render();
+startFrontend();

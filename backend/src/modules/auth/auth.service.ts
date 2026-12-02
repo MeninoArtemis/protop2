@@ -6,6 +6,7 @@ import { AuthenticatedUser } from '../../common/decorators/current-user.decorato
 import { DomainException } from '../../common/exceptions/domain.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { resolveJwtSecret } from './jwt-secret.util';
 
 @Injectable()
 export class AuthService {
@@ -49,7 +50,7 @@ export class AuthService {
     const accessToken = await this.jwtService.signAsync(
       { sub: user.id, sid: session.id, email: user.email },
       {
-        secret: this.configService.get<string>('JWT_SECRET') || 'dev-fallback-secret',
+        secret: resolveJwtSecret(this.configService),
         expiresIn: ttlSeconds,
       },
     );

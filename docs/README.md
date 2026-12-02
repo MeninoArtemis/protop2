@@ -14,3 +14,7 @@ Este diretório centraliza a especificação arquitetural e os planos detalhados
    **Etapa 3 — Catálogo de Produtos, Produção & Vendas:** `ProductsModule` (unicidade case-insensitive e cascata de renomeação), `ProductionsModule` (`finished-stock` e `unit-costs`), `SalesModule` (descontos e `toggle-paid`) e testes E2E.
 5. **[stage-4-finance-dashboard-backups-and-docs.md](./stage-4-finance-dashboard-backups-and-docs.md)**  
    **Etapa 4 — Financeiro, Contas a Pagar, Dashboard, Backups & Docs Finais:** `ExpensesModule`, `PartnerCreditsModule`, `PayablesModule`, `LookupsModule`, `DashboardModule` (`summary`), `BackupsModule` (`export-json`, `import-json` v2 + legado `banco-fabrica.json`, `export-csv`, `reset`) e guias finais em `docs/backend/` para integração futura com **Next.js + Tailwind**.
+
+## Integração atual do protótipo
+
+O frontend estático na raiz foi conectado à API. Veja o [guia de integração do frontend](./backend/frontend-integration.md) para iniciar localmente, configurar a URL da API em produção e migrar dados legados.

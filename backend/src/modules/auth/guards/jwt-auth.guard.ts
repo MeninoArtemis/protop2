@@ -6,6 +6,7 @@ import { AuthenticatedUser } from '../../../common/decorators/current-user.decor
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { DomainException } from '../../../common/exceptions/domain.exception';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { resolveJwtSecret } from '../jwt-secret.util';
 
 interface JwtPayload {
   sub: string;
@@ -53,7 +54,7 @@ export class JwtAuthGuard implements CanActivate {
     let payload: JwtPayload;
     try {
       payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: this.configService.get<string>('JWT_SECRET') || 'dev-fallback-secret',
+        secret: resolveJwtSecret(this.configService),
       });
     } catch {
       throw new DomainException(

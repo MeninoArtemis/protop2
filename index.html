@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="factory-api-base" content="">
   <title>Gestao Fabrica APP</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="wrap">
+  <main id="auth-root" class="auth-root"></main>
+  <div class="wrap" id="app-shell" hidden>
     <header class="top">
       <div class="brand">
         <span class="brand-icon" aria-hidden="true">
@@ -25,8 +27,8 @@
           <small id="cs" aria-live="polite"></small>
         </div>
         <button class="s" id="theme-btn" onclick="cycleTheme()" title="Alternar tema">Tema: Auto</button>
-        <button class="s" onclick="connectJsonDb()" title="Abrir arquivo JSON como banco de dados">Abrir JSON</button>
-        <button class="s" onclick="createJsonDb()" title="Criar ou salvar banco de dados em arquivo JSON">Salvar JSON</button>
+        <span class="user-label" id="user-label"></span>
+        <button class="s" id="logout-btn" onclick="logout()">Sair</button>
         <button class="s" onclick="clearAll()">Limpar dados</button>
         <input id="top-imp-json" type="file" accept=".json" style="display:none" onchange="importJson(this)">
       </div>
@@ -50,6 +52,7 @@
   <script src="js/views/creditos.js"></script>
   <script src="js/views/contas.js"></script>
   <script src="js/views/cadastros.js"></script>
+  <script src="js/api.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

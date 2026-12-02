@@ -9,6 +9,7 @@ function downloadFile(filename, content, mime) {
 }
 
 function exportCsv() {
+  if (typeof API_READY !== 'undefined' && API_READY) return downloadApiBackup('csv');
   const fnum = n => (Number(n) || 0).toFixed(2).replace('.', ',');
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
@@ -56,12 +57,17 @@ function exportCsv() {
 }
 
 function exportJson() {
+  if (typeof API_READY !== 'undefined' && API_READY) return downloadApiBackup('json');
   downloadFile(`backup-fabrica-${today()}.json`, JSON.stringify(S, null, 2), 'application/json');
 }
 
 function importJson(input) {
   const file = input.files[0];
   if (!file) return;
+  if (typeof API_READY !== 'undefined' && API_READY) {
+    importApiBackup(file).finally(() => { input.value = ''; });
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -93,6 +99,8 @@ function cadastros() {
           <h3>Importar backup</h3>
           <label for="imp-json">Selecionar arquivo JSON</label>
           <input id="imp-json" type="file" accept=".json" onchange="importJson(this)">
+          <p class="hint" style="margin:10px 0 0">O arquivo selecionado será importado para o servidor e substituirá os dados operacionais atuais.</p>
+          <button class="s" style="margin-top:12px" onclick="migrateLocalData()">Migrar dados deste navegador</button>
         </div>
       </div>
       <p class="hint" style="margin:12px 0 0">Cada aba operacional (Estoque materiais, Compras, Consumo, Aparas e perdas, Produção, Vendas, Gastos gerais e Crédito de sócio) agora possui seu próprio cadastro independente.</p>
