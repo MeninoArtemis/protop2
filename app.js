@@ -8,8 +8,9 @@ const TABS = [
   ['vendas', 'Vendas'],
   ['despesas', 'Gastos gerais'],
   ['creditos', 'Crédito de sócio'],
-  ['contas', 'A pagar'],
-  ['cadastros', 'Planilha e backup']
+  ['contas', 'Caixa e contas'],
+  ['cadastros', 'Planilha e backup'],
+  ['auditoria', 'Histórico']
 ];
 
 let NAV_OPEN = false;
@@ -39,7 +40,7 @@ function go(t) {
   scrollTo(0, 0);
 }
 
-const VIEWS = { painel, estoque, entradas, consumo, perdas, producao, vendas, despesas, creditos, contas, cadastros };
+const VIEWS = { painel, estoque, entradas, consumo, perdas, producao, vendas, despesas, creditos, contas, cadastros, auditoria };
 
 function render() {
   const active = document.activeElement;
@@ -65,12 +66,19 @@ function render() {
   }
 
   $('#nav').innerHTML = TABS
-    .map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" onclick="go('${k}')">${l}${badgeFor(k)}</button>`)
+    .map(([k, l]) => `<button type="button" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''} onclick="go('${k}')">${l}${badgeFor(k)}</button>`)
     .join('');
 
   syncNavToggle();
 
   $('#view').innerHTML = VIEWS[tab]();
+  $('#view').setAttribute('aria-label', activeTab[1]);
+  document.querySelectorAll('#view label:not([for])').forEach((label, index) => {
+    const control = label.nextElementSibling;
+    if (!control || !control.matches('input, select, textarea')) return;
+    if (!control.id) control.id = `view-field-${index}`;
+    label.htmlFor = control.id;
+  });
   if (!$('#cs').textContent) $('#cs').textContent = 'LocalStorage ativo';
   if (tab === 'entradas') {
     if (typeof prevEntry === 'function') prevEntry();

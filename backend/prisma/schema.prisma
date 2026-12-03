@@ -27,6 +27,7 @@ model User {
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
   sessions     UserSession[]
+  auditLogs    AuditLog[]
   entries      MaterialEntry[]
   consumptions MaterialConsumption[]
   losses       MaterialLoss[]
@@ -49,6 +50,23 @@ model UserSession {
 
   @@index([userId, expiresAt])
   @@map("user_sessions")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id") @db.Uuid
+  changes   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
 
 model Material {

@@ -116,10 +116,12 @@ OpenAPI 3.0 JSON Schema: `http://localhost:3001/api/docs-json`
 | `PATCH` | `/partner-credits/:id` | — | Update partner credit |
 | `DELETE` | `/partner-credits/:id` | — | Delete partner credit |
 | `GET` | `/payables` | — | Unified unpaid `material_entries` + `expenses`, sorted by `dueDate ASC NULLS LAST` |
+| `GET` | `/payables/cashflow` | `from`, `to` | Open payables and receivables with due status, totals, and projected net |
+| `GET` | `/audit-logs` | `from`, `to`, `entity`, `limit` (1–200) | Recent changes with actor, entity, action, and redacted request fields |
 | `GET` | `/lookups` | — | Returns `{ areas, customers, partners, expenseCategories, productionLines }` |
 | `GET` | `/dashboard/summary` | `from`, `to` | Returns all financial/industrial KPIs, `lowStockAlerts`, and 7 top-6 `charts` |
 | `GET` | `/backups/export-json` | — | Export full v2 English JSON snapshot |
-| `POST` | `/backups/import-json` | — | Import v2 English JSON or legacy v1 `banco-fabrica.json` atomically |
+| `POST` | `/backups/import-json` | — | Import v2 English JSON or legacy v1 `banco-fabrica.json` atomically (frontend limit: 25 MB) |
 | `GET` | `/backups/export-csv` | — | Export UTF-8 BOM (`\ufeff`) semicolon-separated CSV |
 | `POST` | `/backups/reset` | — | Clears only the 9 operational tables (`{ confirm: "RESET_ALL_DATA" }`) |
 

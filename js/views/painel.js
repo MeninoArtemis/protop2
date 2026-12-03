@@ -16,8 +16,25 @@ function painel() {
   const aReceber = sum(S.sales.filter(i => !i.paid), saleTotal);
   const valorEstoque = sum(S.materials, m => matStats(m.id).stockValue);
   const aPagar = sum(S.entries.filter(i => !i.paid), entryTotal) + sum(S.expenses.filter(i => !i.paid), i => i.val);
+  const todayIso = today();
+  const overduePayables = [...S.entries.filter(i => !i.paid), ...S.expenses.filter(i => !i.paid)].filter(i => i.due && i.due < todayIso);
+  const overdueReceivables = S.sales.filter(i => !i.paid && i.due && i.due < todayIso);
+  const overduePayablesTotal = sum(S.entries.filter(i => !i.paid && i.due && i.due < todayIso), entryTotal)
+    + sum(S.expenses.filter(i => !i.paid && i.due && i.due < todayIso), i => i.val);
   const low = S.materials.filter(m => (Number(m.min) || 0) > 0 && matStats(m.id).stock <= Number(m.min));
   const pr = fp();
+  const goalProgress = new Map();
+  pr.filter(p => Number(p.goal) > 0).forEach(p => {
+    const key = `${p.product} (${punit(p)})`;
+    const current = goalProgress.get(key) || { qty: 0, goal: 0 };
+    current.qty += Number(p.qty) || 0;
+    current.goal += Number(p.goal) || 0;
+    goalProgress.set(key, current);
+  });
+  const goalAttainment = [...goalProgress].map(([product, values]) => ({
+    product,
+    percent: values.goal ? values.qty / values.goal * 100 : 0
+  }));
   const pUnits = new Set(pr.map(punit));
   const pFmt = pUnits.size === 1 ? n => `${num(n)} ${esc([...pUnits][0])}` : num;
   const pLabel = (a, txt) => (pUnits.size > 1 ? `${txt} (${punit(a)})` : txt);
@@ -64,6 +81,16 @@ function painel() {
         <div class="alert-tags">${low.map(m => `<span class="alert-tag"><strong>${esc(m.name)}</strong> ${num(matStats(m.id).stock)} ${esc(m.unit)} (mín. ${num(m.min)})</span>`).join('')}</div>
       </div>
     ` : ''}
+    ${overduePayables.length || overdueReceivables.length ? `
+      <div class="alert-card alert-danger" role="alert">
+        <div class="alert-head">${icon('alert')}<span>Há cobranças ou pagamentos vencidos</span></div>
+        <div class="alert-tags">
+          ${overduePayables.length ? `<span class="alert-tag"><strong>A pagar:</strong> ${overduePayables.length} · ${brl(overduePayablesTotal)}</span>` : ''}
+          ${overdueReceivables.length ? `<span class="alert-tag"><strong>A receber:</strong> ${overdueReceivables.length} · ${brl(sum(overdueReceivables, saleTotal))}</span>` : ''}
+          <button class="s btn-sm" type="button" onclick="go('contas')">Abrir fluxo de caixa</button>
+        </div>
+      </div>
+    ` : ''}
     <div class="cols">
       <div class="card"><h2>Produção por linha (Linha 1 × Linha 2)</h2>${topBars(pr, a => pLabel(a, prodLine(a)), a => a.qty, pFmt)}</div>
       <div class="card"><h2>Produção por produto</h2>${topBars(pr, a => pLabel(a, a.product), a => a.qty, pFmt)}</div>
@@ -72,6 +99,7 @@ function painel() {
       <div class="card"><h2>Aparas e perdas por motivo</h2>${topBars(l, a => a.reason, a => a.cost)}</div>
       <div class="card"><h2>Consumo por setor / linha</h2>${topBars(c, a => a.area, a => a.cost)}</div>
       <div class="card"><h2>Produção por setor / máquina</h2>${topBars(pr, a => pLabel(a, a.area), a => a.qty, pFmt)}</div>
+      <div class="card"><h2>Atingimento de metas por produto</h2>${goalAttainment.length ? topBars(goalAttainment, a => a.product, a => a.percent, n => `${num(n)}%`) : '<p class="empty">Registre metas de produção para acompanhar este indicador.</p>'}</div>
     </div>
   `;
 }

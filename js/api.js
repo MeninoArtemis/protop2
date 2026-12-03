@@ -8,6 +8,10 @@ let API_READY = false;
 let API_USER = null;
 let API_BASELINE = null;
 let API_SYNC_QUEUE = Promise.resolve();
+let API_SYNC_FAILED = false;
+let API_SYNC_LATEST = null;
+let API_SYNC_CONFLICTS = [];
+let API_SYNC_CONFLICT_PENDING = null;
 const API_IDS = Object.fromEntries([
   'materials', 'entries', 'consumptions', 'losses', 'products',
   'productions', 'sales', 'expenses', 'partnerCredits'
@@ -52,6 +56,15 @@ async function apiRequest(path, options = {}) {
 function setApiStatus(text) {
   const status = $('#cs');
   if (status) status.textContent = text;
+  const pill = $('#status-pill');
+  if (pill) pill.dataset.state = ['Erro ao sincronizar', 'Conflito detectado'].includes(text) ? 'error' : /^(Sincronizando|Reconectando)/.test(text) ? 'pending' : 'ok';
+  const retry = $('#sync-retry');
+  if (retry) retry.hidden = text !== 'Erro ao sincronizar';
+  const review = $('#sync-conflict-review');
+  if (review) review.hidden = text !== 'Conflito detectado';
+  if (['API conectada', 'Salvo no servidor', 'Alterações salvas', 'Dados apagados no servidor'].includes(text) || text.startsWith('Backup importado')) {
+    AUDIT_LOGS_QUERY = '';
+  }
 }
 
 function showLogin(errorText = '') {
@@ -96,13 +109,16 @@ async function submitLogin(event) {
 }
 
 function apiRecordToLocal(key, item) {
-  const id = item.id;
-  API_IDS[key].set(id, id);
+  const id = [...API_IDS[key]].find(([, remoteId]) => remoteId === item.id)?.[0] || item.id;
+  API_IDS[key].set(id, item.id);
+  const localMaterialId = item.materialId
+    ? ([...API_IDS.materials].find(([, remoteId]) => remoteId === item.materialId)?.[0] || item.materialId)
+    : item.materialId;
   switch (key) {
     case 'materials': return { id, name: item.name, cat: item.category || '', unit: item.unit, min: item.minStock, supplier: item.supplier || '' };
-    case 'entries': return { id, date: item.date, mid: item.materialId, qty: item.quantity, unit: item.unitCost, extra: item.extraCost, supplier: item.supplier || '', paid: item.isPaid, due: item.dueDate || '' };
-    case 'consumptions': return { id, date: item.date, mid: item.materialId, qty: item.quantity, area: item.area, cost: item.totalCost };
-    case 'losses': return { id, date: item.date, mid: item.materialId, qty: item.quantity, area: item.area, kind: item.kind === 'RECYCLABLE' ? 'reaproveitavel' : 'definitiva', reason: item.reason, cost: item.totalCost };
+    case 'entries': return { id, date: item.date, mid: localMaterialId, qty: item.quantity, unit: item.unitCost, extra: item.extraCost, supplier: item.supplier || '', paid: item.isPaid, due: item.dueDate || '' };
+    case 'consumptions': return { id, date: item.date, mid: localMaterialId, qty: item.quantity, area: item.area, cost: item.totalCost };
+    case 'losses': return { id, date: item.date, mid: localMaterialId, qty: item.quantity, area: item.area, kind: item.kind === 'RECYCLABLE' ? 'reaproveitavel' : 'definitiva', reason: item.reason, cost: item.totalCost };
     case 'products': return { id, name: item.name, unit: item.unit, goal: item.defaultGoal ?? 0 };
     case 'productions': return { id, date: item.date, line: item.line, product: item.productName, unit: item.unit, area: item.area, qty: item.quantity, goal: item.goal ?? 0, note: item.notes || '' };
     case 'sales': return { id, date: item.date, product: item.productName, unit: item.unit, qty: item.quantity, unitPrice: item.unitPrice, discount: item.discount, customer: item.customer || '', paid: item.isPaid, due: item.dueDate || '', note: item.notes || '' };
@@ -141,6 +157,10 @@ async function loadApiState() {
 
 async function openAuthenticatedApp() {
   await apiRequest('/auth/me');
+  API_SYNC_FAILED = false;
+  API_SYNC_LATEST = null;
+  API_SYNC_CONFLICTS = [];
+  API_SYNC_CONFLICT_PENDING = null;
   for (const map of Object.values(API_IDS)) map.clear();
   S = await loadApiState();
   API_BASELINE = cloneState(S);
@@ -178,7 +198,12 @@ async function logout() {
   API_TOKEN = '';
   API_USER = null;
   API_BASELINE = null;
+  API_SYNC_FAILED = false;
+  API_SYNC_LATEST = null;
+  API_SYNC_CONFLICTS = [];
+  API_SYNC_CONFLICT_PENDING = null;
   sessionStorage.removeItem(API_TOKEN_KEY);
+  $('#sync-conflict-root').innerHTML = '';
   S = emptyState();
   showLogin();
 }
@@ -218,10 +243,118 @@ async function deleteRemovedCollection(key, route, beforeRows, afterRows) {
   }
 }
 
+function recordsEqual(key, left, right) {
+  if (!left || !right) return left === right;
+  return samePayload(key, left, right);
+}
+
+function mergeRemoteChanges(baseline, local, remote) {
+  const merged = cloneState(remote);
+  const conflicts = [];
+  for (const { key } of API_COLLECTIONS) {
+    const baseById = new Map((baseline[key] || []).map(row => [row.id, row]));
+    const localById = new Map((local[key] || []).map(row => [row.id, row]));
+    const remoteById = new Map((remote[key] || []).map(row => [row.id, row]));
+    const result = new Map();
+    const ids = new Set([...baseById.keys(), ...localById.keys(), ...remoteById.keys()]);
+
+    for (const id of ids) {
+      const before = baseById.get(id);
+      const mine = localById.get(id);
+      const theirs = remoteById.get(id);
+      const mineChanged = !recordsEqual(key, before, mine);
+      const theirsChanged = !recordsEqual(key, before, theirs);
+      const conflict = mineChanged && theirsChanged && !recordsEqual(key, mine, theirs);
+      if (conflict) {
+        conflicts.push({ key, id, local: mine ? cloneState(mine) : null, remote: theirs ? cloneState(theirs) : null, choice: null });
+      }
+      const chosen = conflict ? theirs : mineChanged ? mine : theirs;
+      if (chosen) result.set(id, cloneState(chosen));
+    }
+    merged[key] = [...result.values()];
+  }
+  return { state: merged, conflicts };
+}
+
+function conflictLabel(conflict) {
+  const row = conflict.local || conflict.remote || {};
+  const labels = {
+    materials: row.name,
+    entries: `Compra de ${mname(row.mid)} · ${dt(row.date)}`,
+    consumptions: `Consumo de ${mname(row.mid)} · ${dt(row.date)}`,
+    losses: `Perda de ${mname(row.mid)} · ${dt(row.date)}`,
+    products: row.name,
+    productions: `${row.product || 'Produção'} · ${dt(row.date)}`,
+    sales: `Venda de ${row.product || 'produto'} · ${dt(row.date)}`,
+    expenses: row.desc,
+    partnerCredits: `Crédito de ${row.partner || 'sócio'} · ${dt(row.date)}`
+  };
+  return labels[conflict.key] || conflict.key;
+}
+
+function showSyncConflictDialog() {
+  if (!API_SYNC_CONFLICT_PENDING || !API_SYNC_CONFLICTS.length) return;
+  const root = $('#sync-conflict-root');
+  root.innerHTML = `<div class="conflict-backdrop"><section class="conflict-dialog" role="dialog" aria-modal="true" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">Alterações feitas em outra sessão</h2>
+    <p>As alterações em outros registros foram combinadas automaticamente. Escolha qual versão manter nos ${API_SYNC_CONFLICTS.length} ${API_SYNC_CONFLICTS.length === 1 ? 'registro em conflito' : 'registros em conflito'}:</p>
+    <div class="conflict-list">${API_SYNC_CONFLICTS.map((conflict, index) => `
+      <article class="conflict-item"><h3>${esc(conflictLabel(conflict))}</h3>
+        <div class="conflict-versions">
+          <div><strong>Nesta sessão</strong><pre>${esc(conflict.local ? JSON.stringify(conflict.local, null, 2) : 'Este registro foi apagado aqui.')}</pre><button type="button" class="${conflict.choice === 'local' ? 'p' : 's'}" onclick="chooseSyncConflict(${index},'local')">Manter esta versão</button></div>
+          <div><strong>No servidor</strong><pre>${esc(conflict.remote ? JSON.stringify(conflict.remote, null, 2) : 'Este registro foi apagado no servidor.')}</pre><button type="button" class="${conflict.choice === 'remote' ? 'p' : 's'}" onclick="chooseSyncConflict(${index},'remote')">Manter versão do servidor</button></div>
+        </div>
+      </article>`).join('')}</div>
+    <p class="hint">As alterações pendentes serão salvas depois que você escolher uma versão para cada conflito.</p>
+  </section></div>`;
+}
+
+function chooseSyncConflict(index, choice) {
+  const conflict = API_SYNC_CONFLICTS[index];
+  if (!conflict) return;
+  conflict.choice = choice;
+  if (API_SYNC_CONFLICTS.some(item => !item.choice)) {
+    showSyncConflictDialog();
+    return;
+  }
+  for (const item of API_SYNC_CONFLICTS) {
+    if (item.choice !== 'local') continue;
+    const rows = API_SYNC_CONFLICT_PENDING[item.key];
+    const remaining = rows.filter(row => row.id !== item.id);
+    if (item.local) remaining.push(cloneState(item.local));
+    API_SYNC_CONFLICT_PENDING[item.key] = remaining;
+  }
+  S = cloneState(API_SYNC_CONFLICT_PENDING);
+  API_SYNC_LATEST = cloneState(S);
+  API_SYNC_CONFLICTS = [];
+  API_SYNC_CONFLICT_PENDING = null;
+  $('#sync-conflict-root').innerHTML = '';
+  API_SYNC_FAILED = false;
+  queueApiSave('Alterações salvas');
+  render();
+}
+
 function queueApiSave(label) {
-  const target = cloneState(S);
+  let target = cloneState(S);
+  API_SYNC_LATEST = target;
   API_SYNC_QUEUE = API_SYNC_QUEUE.then(async () => {
+    if (API_SYNC_FAILED) return;
     setApiStatus('Sincronizando…');
+    const remote = await loadApiState();
+    const merged = mergeRemoteChanges(API_BASELINE, target, remote);
+    API_BASELINE = remote;
+    target = merged.state;
+    S = cloneState(target);
+    API_SYNC_LATEST = cloneState(target);
+    if (merged.conflicts.length) {
+      API_SYNC_FAILED = true;
+      API_SYNC_CONFLICTS = merged.conflicts;
+      API_SYNC_CONFLICT_PENDING = cloneState(target);
+      setApiStatus('Conflito detectado');
+      render();
+      showSyncConflictDialog();
+      return;
+    }
     for (const { key, route } of [...API_COLLECTIONS].reverse()) {
       await deleteRemovedCollection(key, route, API_BASELINE[key], target[key]);
     }
@@ -235,15 +368,44 @@ function queueApiSave(label) {
       await logout();
       return;
     }
+    API_SYNC_FAILED = true;
+    API_SYNC_LATEST = cloneState(S);
+    setApiStatus('Reconectando…');
+    try { await rebaseApiBaseline(API_SYNC_LATEST); } catch (_) {}
     setApiStatus('Erro ao sincronizar');
-    alert(`Não foi possível salvar no servidor. ${error.message}`);
-    try {
-      for (const map of Object.values(API_IDS)) map.clear();
-      S = await loadApiState();
-      API_BASELINE = cloneState(S);
-      render();
-    } catch (_) {}
+    alert(`Não foi possível salvar no servidor. Suas alterações continuam nesta tela. ${error.message}`);
   });
+}
+
+async function rebaseApiBaseline(target) {
+  const recovered = await loadApiState();
+  for (const { key } of API_COLLECTIONS) {
+    const available = [...recovered[key]];
+    for (const item of target[key]) {
+      if (available.some(row => row.id === item.id)) continue;
+      const matchIndex = available.findIndex(row => samePayload(key, row, item));
+      if (matchIndex < 0) continue;
+      const match = available.splice(matchIndex, 1)[0];
+      const remoteId = API_IDS[key].get(match.id) || match.id;
+      API_IDS[key].set(item.id, remoteId);
+      match.id = item.id;
+    }
+  }
+  API_BASELINE = recovered;
+}
+
+async function retryApiSave() {
+  if (!API_READY || !API_SYNC_FAILED) return;
+  setApiStatus('Reconectando…');
+  try {
+    await rebaseApiBaseline(API_SYNC_LATEST || cloneState(S));
+  } catch (error) {
+    setApiStatus('Erro ao sincronizar');
+    alert(`Não foi possível verificar o servidor. Suas alterações continuam nesta tela. ${error.message}`);
+    return;
+  }
+  API_SYNC_FAILED = false;
+  queueApiSave('Alterações salvas');
 }
 
 async function resetApiData() {
@@ -251,6 +413,10 @@ async function resetApiData() {
     await apiRequest('/backups/reset', { method: 'POST', body: JSON.stringify({ confirm: 'RESET_ALL_DATA' }) });
     S = emptyState();
     API_BASELINE = cloneState(S);
+    API_SYNC_FAILED = false;
+    API_SYNC_LATEST = null;
+    API_SYNC_CONFLICTS = [];
+    API_SYNC_CONFLICT_PENDING = null;
     for (const map of Object.values(API_IDS)) map.clear();
     setApiStatus('Dados apagados no servidor');
     render();
@@ -259,14 +425,17 @@ async function resetApiData() {
   }
 }
 
-async function importApiBackup(file) {
+async function importApiBackup(parsed, filename) {
   try {
-    const parsed = JSON.parse(await file.text());
     await apiRequest('/backups/import-json', { method: 'POST', body: JSON.stringify(parsed) });
     for (const map of Object.values(API_IDS)) map.clear();
     S = await loadApiState();
     API_BASELINE = cloneState(S);
-    setApiStatus(`Backup importado: ${file.name}`);
+    API_SYNC_FAILED = false;
+    API_SYNC_LATEST = null;
+    API_SYNC_CONFLICTS = [];
+    API_SYNC_CONFLICT_PENDING = null;
+    setApiStatus(`Backup importado: ${filename}`);
     render();
     alert('Backup enviado ao servidor e carregado com sucesso.');
   } catch (error) {

@@ -50,6 +50,10 @@ let EDIT = { entradas: null, consumo: null, perdas: null, producao: null, vendas
 let EXPENSE_KIND_FILTER = 'all';
 let PROD_LINE_FILTER = 'all';
 let SORT = { contas: { key: 'due', dir: 1 } };
+let CASH_FLOW_FILTER = 'all';
+let AUDIT_ENTITY_FILTER = '';
+let AUDIT_LOGS_DATA = [];
+let AUDIT_LOGS_QUERY = '';
 
 function resetEdits() {
   EDIT = { entradas: null, consumo: null, perdas: null, producao: null, vendas: null, produtos: null, despesas: null, creditos: null, estoque: null };

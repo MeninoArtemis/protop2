@@ -26,6 +26,7 @@ export async function createTestApp(): Promise<{ app: INestApplication; prisma: 
 
 export async function resetDatabaseAndSeedAdmin(prisma: PrismaService) {
   await prisma.$transaction([
+    prisma.auditLog.deleteMany(),
     prisma.materialConsumption.deleteMany(),
     prisma.materialLoss.deleteMany(),
     prisma.materialEntry.deleteMany(),

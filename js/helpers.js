@@ -55,7 +55,7 @@ function applyImportedState(parsed, label = 'Banco JSON carregado') {
 
 async function connectJsonDb() {
   if (!window.showOpenFilePicker) {
-    const fallback = $('#top-imp-json');
+    const fallback = $('#imp-json');
     if (fallback) { fallback.click(); return; }
     return alert('Seu navegador não suporta gravação direta em arquivo. Use "Importar backup (JSON)" na aba Planilha e backup.');
   }

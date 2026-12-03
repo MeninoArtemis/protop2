@@ -5,7 +5,7 @@ Este diretório centraliza a especificação arquitetural e os planos detalhados
 ## Ordem de Leitura e Execução
 
 1. **[00-backend-architecture-spec.md](./00-backend-architecture-spec.md)**  
-   Especificação completa do sistema: decisões arquiteturais, schema Prisma (11 tabelas em inglês), regras transacionais de estoque, sessão rígida de 1 hora, contratos REST (`/api/v1`) e padronização de erros.
+   Especificação completa do sistema: decisões arquiteturais, schema Prisma original (11 tabelas em inglês) mais a tabela de auditoria, regras transacionais de estoque, sessão rígida de 1 hora, contratos REST (`/api/v1`) e padronização de erros.
 2. **[stage-1-foundation-and-auth.md](./stage-1-foundation-and-auth.md)**  
    **Etapa 1 — Infraestrutura, Banco de Dados, Segurança & Sessão de 1h:** `docker-compose.yml`, setup do NestJS em `backend/`, `schema.prisma` completo + migration + seed do admin, utilitários/filtros globais, Swagger (`/api/docs`), `HealthModule`, `UsersModule`, `AuthModule` (`JwtAuthGuard` global com expiração de 1h em `user_sessions`) e testes E2E.
 3. **[stage-2-materials-and-inventory.md](./stage-2-materials-and-inventory.md)**  

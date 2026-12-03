@@ -173,6 +173,31 @@ h2.sec { margin: 22px 0 10px; }
 }
 
 .status-pill small { color: var(--mu); font-weight: 500; white-space: nowrap; }
+.status-pill[data-state="error"] { border-color: var(--rd); }
+.status-pill[data-state="error"] .status-dot { background: var(--rd); box-shadow: 0 0 0 3px var(--rd-soft); }
+.status-pill[data-state="pending"] .status-dot { background: var(--wn); box-shadow: 0 0 0 3px var(--wn-soft); }
+.status-retry { min-height: 30px; padding: 4px 9px; border-color: var(--rd); color: var(--rd); }
+.user-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.conflict-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; background: rgba(0, 0, 0, 0.58); }
+.conflict-dialog { width: min(100%, 900px); max-height: min(90vh, 900px); overflow: auto; padding: 22px; border: 1px solid var(--bd); border-radius: var(--radius); background: var(--bg); color: var(--tx); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28); }
+.conflict-dialog h2 { font-size: 19px; }
+.conflict-list { display: grid; gap: 12px; margin: 16px 0; }
+.conflict-item { padding: 14px; border: 1px solid var(--bd); border-radius: var(--radius-sm); background: var(--card); }
+.conflict-item h3 { margin: 0 0 10px; font-size: 14px; }
+.conflict-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.conflict-versions > div { min-width: 0; }
+.conflict-versions pre { max-height: 180px; overflow: auto; padding: 10px; border-radius: 6px; background: var(--surface); color: var(--tx); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.conflict-versions button { min-height: 40px; }
+.audit-toolbar select { width: auto; min-width: 190px; }
+.audit-toolbar .hint { margin: 0 0 0 auto; }
+.audit-list { display: grid; gap: 10px; }
+.audit-row { padding: 14px 16px; border: 1px solid var(--bd); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-sm); }
+.audit-row > header, .audit-row > header > div { display: flex; align-items: center; gap: 10px; }
+.audit-row > header { justify-content: space-between; }
+.audit-row time { color: var(--mu); font-size: 12px; }
+.audit-row p { margin: 8px 0 2px; }
+.audit-row pre { max-height: 220px; overflow: auto; padding: 10px; border-radius: 6px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Icons */
 .ico {
@@ -224,8 +249,9 @@ h2.sec { margin: 22px 0 10px; }
 
 nav {
   display: flex;
-  gap: 2px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: visible;
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--bd);
@@ -238,7 +264,8 @@ nav button {
   border: 0;
   background: transparent;
   color: var(--mu);
-  padding: 7px 10px;
+  min-height: 40px;
+  padding: 7px 11px;
   border-radius: 8px;
   font: inherit;
   font-size: 13px;
@@ -287,6 +314,8 @@ nav button.on {
 }
 
 .card { margin-bottom: 14px; }
+.danger-zone { border-color: var(--rd); border-style: dashed; }
+.danger-zone h2 { color: var(--rd); }
 
 .grid {
   display: grid;
@@ -314,6 +343,7 @@ nav button.on {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 14px;
 }
+.cash-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .kpi { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
 .kpi small { display: block; font-size: 12.5px; color: var(--mu); }
@@ -341,6 +371,9 @@ nav button.on {
   padding: 14px 16px;
   margin-bottom: 14px;
 }
+
+.alert-card.alert-danger { background: var(--rd-soft); border-color: var(--rd); }
+.alert-danger .alert-head { color: var(--rd); }
 
 .alert-head {
   display: flex;
@@ -501,7 +534,7 @@ button.btn-sm {
 .bar-end { margin-left: auto; }
 
 :focus-visible {
-  outline: 2px solid var(--ac);
+  outline: 3px solid var(--ac);
   outline-offset: 2px;
 }
 
@@ -858,6 +891,10 @@ th.sortable.sorted .sort-ind { opacity: 1; }
 
 @media (max-width: 640px) {
   .cols { grid-template-columns: 1fr; }
+  .conflict-versions { grid-template-columns: 1fr; }
+  .audit-row > header { align-items: flex-start; flex-direction: column; }
+  .audit-toolbar select { width: 100%; }
+  .audit-toolbar .hint { margin-left: 0; }
 }
 
 @media (max-width: 480px) {
