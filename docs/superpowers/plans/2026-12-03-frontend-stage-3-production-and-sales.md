@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implementar com paridade 1:1 as abas `/producao` (lotes por linha, KPIs multi-unidade, saldo acabado, custo unitário por setor e catálogo de produtos com cascata de renomeação) e `/vendas` (faturamento, descontos, prévia de saldo acabado e baixa rápida de recebíveis).
+**Goal:** Implementar com paridade 1:1 as abas `/productions` (lotes por linha, KPIs multi-unidade, saldo acabado, custo unitário por setor e catálogo de produtos com cascata de renomeação) e `/sales` (faturamento, descontos, prévia de saldo acabado e baixa rápida de recebíveis).
 
 **Architecture:** Hooks em `src/features/commercial/` integram `/products`, `/productions`, `/productions/finished-stock`, `/productions/unit-costs`, `/sales` e `/lookups`. Funções puras agregam quantidades e metas separadas por unidade (`635 pct · 120 kg`, nunca somando unidades distintas), mantendo fidelidade matemática exata com `producao.js` e `vendas.js`.
 
@@ -10,10 +10,11 @@
 
 ## Global Constraints
 
+- Naming 100% em inglês em código, rotas e arquivos; apenas textos visíveis ao operador em `pt-BR`.
 - Nenhum arquivo do protótipo na raiz pode ser alterado.
 - Unidades diferentes (`pct`, `kg`, `fardo`, `un`) **nunca** se somam entre si nos KPIs ou rodapés: usar formatação multi-unidade (`"160 pct · 50 kg"`).
-- Ao renomear um produto cadastrado em `/producao` (`PATCH /products/:id`), invalidar `['products']`, `['productions']`, `['finished-stock']` e `['sales']` para refletir a cascata imediatamente em todas as tabelas.
-- Em `/vendas`, validar no formulário e via API que `discount <= quantity * unitPrice` e sincronizar `Situação` (`Recebido` limpa e trava `Vencimento`).
+- Ao renomear um produto cadastrado em `/productions` (`PATCH /products/:id`), invalidar `['products']`, `['productions']`, `['finished-stock']` e `['sales']` para refletir a cascata imediatamente em todas as tabelas.
+- Em `/sales`, validar no formulário e via API que `discount <= quantity * unitPrice` e sincronizar `Situação` (`Recebido` limpa e trava `Vencimento`).
 
 ---
 
@@ -23,7 +24,7 @@
 - Create: `frontend/src/features/commercial/production-sales-math.ts` & `production-sales-math.spec.ts` — `unitTotals`, `unitGoals`, `goalsText`, `attainText`, `goalPct`, `calcSalePreview`.
 - Create: `frontend/src/features/commercial/use-commercial-queries.ts` — Queries e mutações para produtos, produções, saldo acabado, custo unitário e vendas (incluindo `PATCH /sales/:id/toggle-paid`).
 - Create: `frontend/src/components/organisms/commercial/` — `ProductionForm.tsx`, `ProductCatalogSection.tsx`, `FinishedStockTable.tsx`, `UnitCostTable.tsx`, `SaleForm.tsx` (+ `commercial-forms.spec.tsx`).
-- Modify: `frontend/src/app/(protected)/{producao,vendas}/page.tsx` — Implementação completa das 2 abas.
+- Modify: `frontend/src/app/(protected)/{productions,sales}/page.tsx` — Implementação completa das 2 abas.
 - Create: `frontend/e2e/stage3-production-sales.spec.ts` — Suíte Playwright E2E de produção, catálogo e vendas.
 
 ---
@@ -56,11 +57,11 @@
 
 ---
 
-### Task 2: Aba `/producao` (Lotes, Filtro por Linha, Saldo Acabado, Custo/Unid e Catálogo)
+### Task 2: Aba `/productions` (Lotes, Filtro por Linha, Saldo Acabado, Custo/Unid e Catálogo)
 
 **Files:**
 - Create: `frontend/src/components/organisms/commercial/{ProductionForm,FinishedStockTable,UnitCostTable,ProductCatalogSection}.tsx`
-- Modify: `frontend/src/app/(protected)/producao/page.tsx`
+- Modify: `frontend/src/app/(protected)/productions/page.tsx`
 - Test: `frontend/src/components/organisms/commercial/commercial-forms.spec.tsx`
 
 **Interfaces:**
@@ -74,19 +75,19 @@
   - Testar preenchimento automático de unidade e meta padrão ao escolher produto do catálogo, preservando meta caso o operador já tenha editado manualmente.
   - Run: `Set-Location frontend; npm test` → Expected: FAIL.
 
-- [ ] **Step 2: Implementar organismos e página `/producao`**
+- [ ] **Step 2: Implementar organismos e página `/productions`**
   - Run: `Set-Location frontend; npm test; if ($LASTEXITCODE -eq 0) { npm run typecheck }` → Expected: PASS.
 
 - [ ] **Step 3: Commit**
-  - `git add frontend/src/components/organisms/commercial frontend/src/app/\(protected\)/producao && git commit -m "feat(production): implement /producao page with catalog, finished stock, and unit costs"`
+  - `git add frontend/src/components/organisms/commercial frontend/src/app/\(protected\)/productions && git commit -m "feat(production): implement /productions page with catalog, finished stock, and unit costs"`
 
 ---
 
-### Task 3: Aba `/vendas` e Suíte E2E de Produção & Vendas
+### Task 3: Aba `/sales` e Suíte E2E de Produção & Vendas
 
 **Files:**
 - Create: `frontend/src/components/organisms/commercial/SaleForm.tsx`
-- Modify: `frontend/src/app/(protected)/vendas/page.tsx`
+- Modify: `frontend/src/app/(protected)/sales/page.tsx`
 - Modify: `frontend/src/components/organisms/commercial/commercial-forms.spec.tsx`
 - Create: `frontend/e2e/stage3-production-sales.spec.ts`
 
@@ -100,7 +101,7 @@
   - Validar bloqueio quando desconto supera o valor bruto, preview de saldo acabado e desabilitação do vencimento quando `Recebido`.
   - Run: `Set-Location frontend; npm test` → Expected: FAIL.
 
-- [ ] **Step 2: Implementar `SaleForm` e página `/vendas`**
+- [ ] **Step 2: Implementar `SaleForm` e página `/sales`**
   - Run: `Set-Location frontend; npm test; if ($LASTEXITCODE -eq 0) { npm run build }` → Expected: PASS e build limpo.
 
 - [ ] **Step 3: Escrever e executar `e2e/stage3-production-sales.spec.ts` no Playwright**
@@ -108,4 +109,4 @@
   - Run: `Set-Location frontend; npm run test:e2e` → Expected: PASS em Stages 1, 2 e 3.
 
 - [ ] **Step 4: Commit**
-  - `git add frontend && git commit -m "feat(sales): implement /vendas page and Stage 3 E2E parity suite"`
+  - `git add frontend && git commit -m "feat(sales): implement /sales page and Stage 3 E2E parity suite"`

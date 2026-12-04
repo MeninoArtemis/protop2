@@ -10,6 +10,7 @@
 
 ## Global Constraints
 
+- Naming 100% em inglês para código, pastas, arquivos, identificadores, tipos e rotas URL (`/dashboard`, `/materials`, `/material-entries`, `/material-consumptions`, `/material-losses`, `/productions`, `/sales`, `/expenses`, `/partner-credits`, `/cashflow`, `/backups`, `/audit-logs`); apenas os textos/labels visíveis ao usuário ficam em `pt-BR`.
 - Nenhum arquivo do protótipo na raiz (`index.html`, `style.css`, `app.js`, `js/`, `banco-fabrica.json`) pode ser alterado.
 - `atoms/` e `molecules/` são 100% apresentacionais (proibido importar `useQuery`, `useMutation` ou `apiClient`).
 - O token de sessão fica apenas no cookie `HttpOnly` `factory_session` (`Max-Age=3600`, `SameSite=lax`); respostas `401` limpam o cookie e redirecionam para `/login?reason=expired` exibindo `"Sua sessão expirou. Entre novamente."`.
@@ -44,8 +45,8 @@
 
 **Interfaces:**
 - Produces:
-  - `TABS` (12 abas com `key`, `label`, `href`, `stage`), `THEME_KEY = 'fabrica-gastos-theme'`, `SESSION_COOKIE_NAME = 'factory_session'`
-  - `brl(v)`, `num(v)`, `isoDate(d)`, `today()`, `dt(iso)`, `dueStatus(due, refToday?)`
+  - `TABS` (12 abas com `key`, `label` em pt-BR, `href` em inglês, `stage`), `THEME_KEY = 'fabrica-gastos-theme'`, `SESSION_COOKIE_NAME = 'factory_session'`
+  - `formatCurrency(v)`, `formatNumber(v)`, `formatIsoDate(d)`, `todayIso()`, `formatDate(iso)`, `getDueStatus(due, refToday?)`
   - `SortState { key: string; dir: 1 | -1 }`, `toggleSortState`, `parseSortSpec`, `sortRows<T>(list, sort, accessors)`
   - `ApiClientError(status, message, code?)`, `translateApiError(err): string`
 
@@ -55,7 +56,7 @@
   - Configurar alias `@/* -> ./src/*` no `tsconfig.json` e `vitest.config.ts` (`environment: 'jsdom'`).
 
 - [ ] **Step 2: Escrever testes unitários falhando (`formatters.spec.ts`, `sorting.spec.ts`, `api-errors.spec.ts`)**
-  - Cobrir: `brl(1234.5)` → `'R$ 1.234,50'`, `num(1250.567)` → `'1.250,57'`, `dt('2026-12-03')` → `'03/12/2026'`, `dueStatus` (`Vencida`/`neg`, `Vence hoje`/`warn`, `Em dia`/`pos`, `Sem data`/`muted`).
+  - Cobrir: `formatCurrency(1234.5)` → `'R$ 1.234,50'`, `formatNumber(1250.567)` → `'1.250,57'`, `formatDate('2026-12-03')` → `'03/12/2026'`, `getDueStatus` (`Vencida`/`neg`, `Vence hoje`/`warn`, `Em dia`/`pos`, `Sem data`/`muted`).
   - Cobrir colação natural numérica `pt-BR` em `sortRows` (`['Linha 1', 'Linha 2', 'Linha 10']`).
   - Cobrir todos os códigos da tabela de erros da Spec em `translateApiError` (`INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `MATERIAL_HAS_MOVEMENTS`, `INSUFFICIENT_MATERIAL_STOCK`, `NEGATIVE_STOCK_NOT_ALLOWED`, `DISCOUNT_EXCEEDS_GROSS_TOTAL`, `PRODUCT_ALREADY_EXISTS`, HTTP `400`, HTTP `429` e fallback de rede).
   - Run: `Set-Location frontend; npm test` → Expected: FAIL.
@@ -121,7 +122,7 @@
 - [ ] **Step 2: Implementar Route Handlers BFF, `middleware.ts`, `api-client.ts` e `QueryProvider`**
   - Em `POST /api/auth/login`: encaminhar credenciais para `${BACKEND_API_URL}/auth/login`; em `200`, gravar `accessToken` via `(await cookies()).set('factory_session', token, { httpOnly: true, sameSite: 'lax', maxAge: 3600, path: '/' })` e retornar `{ user, expiresAt }`.
   - Em `/api/backend/[...path]` (usando `await context.params` do Next.js 15): repassar `GET|POST|PATCH|DELETE` com `Authorization: Bearer <token>`, preservando `Content-Type` e `Content-Disposition` (para futuros CSV/JSON) e apagando o cookie se o NestJS devolver `401`.
-  - Em `middleware.ts`: bloquear rotas sem `factory_session` redirecionando para `/login`; em `/login` com cookie ativo (e sem `?reason=expired`), redirecionar para `/painel`.
+  - Em `middleware.ts`: bloquear rotas sem `factory_session` redirecionando para `/login`; em `/login` com cookie ativo (e sem `?reason=expired`), redirecionar para `/dashboard`.
   - Run: `Set-Location frontend; npm test; if ($LASTEXITCODE -eq 0) { npm run typecheck }` → Expected: PASS.
 
 - [ ] **Step 3: Commit**
@@ -135,7 +136,7 @@
 - Create: `frontend/src/features/auth/use-auth.ts`, `src/features/shell/{period-context,use-shell-badges}.ts`
 - Create: `frontend/src/components/organisms/{LoginForm,AppHeader,MainNav}.tsx` (+ `MainNav.spec.tsx`)
 - Create: `frontend/src/components/templates/{AuthTemplate,AppShellTemplate,StagePlaceholderCard}.tsx`
-- Create: `frontend/src/app/layout.tsx`, `page.tsx`, `login/page.tsx`, `(protected)/layout.tsx` e as 12 `page.tsx` em `(protected)/{painel,estoque,entradas,consumo,perdas,producao,vendas,despesas,creditos,contas,cadastros,auditoria}/`
+- Create: `frontend/src/app/layout.tsx`, `page.tsx` (`redirect('/dashboard')`), `login/page.tsx`, `(protected)/layout.tsx` e as 12 `page.tsx` em `(protected)/{dashboard,materials,material-entries,material-consumptions,material-losses,productions,sales,expenses,partner-credits,cashflow,backups,audit-logs}/`
 - Create: `frontend/playwright.config.ts`, `frontend/e2e/stage1-auth-and-shell.spec.ts`
 
 **Interfaces:**
@@ -143,14 +144,14 @@
 - Produces: Aplicação Etapa 1 completa, compilável (`next build`) e validada ponta a ponta contra o backend real.
 
 - [ ] **Step 1: Escrever `MainNav.spec.tsx` falhando e implementar Shell + Rotas**
-  - `MainNav`: link ativo com `aria-current="page"` e `.on`, botão mobile `#nav-toggle` com `aria-expanded` e renderização condicional dos 3 `TabBadge` (`estoque`, `vendas`, `contas`).
+  - `MainNav`: link ativo com `aria-current="page"` e `.on`, botão mobile `#nav-toggle` com `aria-expanded` e renderização condicional dos 3 `TabBadge` (`materials`, `sales`, `cashflow`).
   - `RootLayout`: script inline no `<head>` lendo `fabrica-gastos-theme` antes da hidratação para evitar flash de tema.
   - `login/page.tsx`: lê `(await searchParams).reason === 'expired'` e passa `initialError="Sua sessão expirou. Entre novamente."` ao `LoginForm`.
   - Run: `Set-Location frontend; npm test; if ($LASTEXITCODE -eq 0) { npm run build }` → Expected: PASS e build de produção limpo.
 
 - [ ] **Step 2: Configurar Playwright (`3100` front + `3101` NestJS em `postgres_test:5433`) e rodar E2E**
   - Testar em `e2e/stage1-auth-and-shell.spec.ts` (resetando dados via `POST /backups/reset` no `beforeEach`):
-    1. Redirecionamento anônimo `/painel → /login` e erro em pt-BR para senha incorreta.
+    1. Redirecionamento anônimo `/dashboard → /login` e erro em pt-BR para senha incorreta.
     2. Login válido exibindo `Factory Admin`, `"API conectada"` e os **3 badges reais** após criar 1 material abaixo do mínimo, 1 despesa em aberto e 1 venda em aberto na API.
     3. Navegação desktop + menu mobile (`390x844`) pelas rotas e revogação de sessão no botão `Sair`.
     4. Cookie inválido/expirado redirecionando para `/login?reason=expired` com alerta em pt-BR.

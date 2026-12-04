@@ -17,6 +17,7 @@ O repositório já possui um backend monolítico modular completo em **NestJS + 
    - Leitura pontual da chave legada `fabrica-gastos-v1` no botão *"Migrar dados deste navegador"* da aba Planilha e backup (Etapa 4).
 3. **Convivência Side-by-Side (Raiz Intocada):** Nenhum arquivo HTML/CSS/JS da raiz será modificado ou removido durante as Etapas 1 a 3. O novo app viverá isolado em `frontend/` (porta `3000`), permitindo rodar o protótipo antigo em paralelo (ex.: porta `3002`) sobre o mesmo banco para comparação visual e numérica lado a lado (*oráculo vivo*).
 4. **Arquitetura de Componentes em Atomic Design:** Organização estrita em `atoms`, `molecules`, `organisms`, `templates` e `app` (Pages), impedindo acoplamento de chamadas de API em componentes visuais básicos.
+5. **Naming 100% em Inglês (Código & Rotas URL):** Seguindo a convenção do backend, todas as rotas de URL (`/dashboard`, `/materials`, `/expenses`, etc.), pastas, nomes de arquivos, componentes, variáveis e funções seguem nomenclatura 100% em inglês; apenas os textos/rótulos exibidos ao usuário final permanecem em Português (`pt-BR`).
 
 ---
 
@@ -26,10 +27,10 @@ Para evitar PRs gigantes e garantir validação incremental sem regressões, a m
 
 | Etapa | Escopo Funcional | Rotas Entregues |
 | :--- | :--- | :--- |
-| **Etapa 1 *(este documento)*** | Setup `frontend/`, Tokens CSS/Tailwind + Print, Tipos OpenAPI, Auth Cookie `HttpOnly` (1h) + Proxy BFF, Biblioteca Base em Atomic Design, `AppShellTemplate` com os 3 badges reais no menu + cascas das 12 rotas | `/login`, `/` → `/painel` e estrutura navegável das 12 rotas |
-| **Etapa 2** | Ciclo de Matéria-Prima e Estoque Transacional (cadastros, custo médio, travas de saldo, vencimento vinculado a status pago) | `/estoque`, `/entradas`, `/consumo`, `/perdas` |
-| **Etapa 3** | Produção Industrial e Comercial (lotes por linha, atingimento de meta, catálogo de produtos com cascata, estoque acabado, custo unitário por setor e vendas com desconto/recebíveis) | `/producao`, `/vendas` |
-| **Etapa 4** | Financeiro, Painel Executivo (12 KPIs + alertas + 8 rankings + impressão PDF), Planilha/Backups (CSV, JSON v2/legado, migração `localStorage`, reset), Histórico de Auditoria e Cutover E2E | `/despesas`, `/creditos`, `/contas`, `/painel`, `/cadastros`, `/auditoria` |
+| **Etapa 1 *(este documento)*** | Setup `frontend/`, Tokens CSS/Tailwind + Print, Tipos OpenAPI, Auth Cookie `HttpOnly` (1h) + Proxy BFF, Biblioteca Base em Atomic Design, `AppShellTemplate` com os 3 badges reais no menu + cascas das 12 rotas | `/login`, `/` → `/dashboard` e estrutura navegável das 12 rotas |
+| **Etapa 2** | Ciclo de Matéria-Prima e Estoque Transacional (cadastros, custo médio, travas de saldo, vencimento vinculado a status pago) | `/materials`, `/material-entries`, `/material-consumptions`, `/material-losses` |
+| **Etapa 3** | Produção Industrial e Comercial (lotes por linha, atingimento de meta, catálogo de produtos com cascata, estoque acabado, custo unitário por setor e vendas com desconto/recebíveis) | `/productions`, `/sales` |
+| **Etapa 4** | Financeiro, Painel Executivo (12 KPIs + alertas + 8 rankings + impressão PDF), Planilha/Backups (CSV, JSON v2/legado, migração `localStorage`, reset), Histórico de Auditoria e Cutover E2E | `/expenses`, `/partner-credits`, `/cashflow`, `/dashboard`, `/backups`, `/audit-logs` |
 
 ---
 
@@ -51,7 +52,7 @@ frontend/
     ├── lib/
     │   ├── api-client.ts             # Cliente browser tipado chamando /api/backend/...
     │   ├── api-errors.ts             # Tradução centralizada de códigos de erro da API para pt-BR
-    │   ├── formatters.ts             # brl(), num(), dt(), isoDate(), today(), dueStatus()
+    │   ├── formatters.ts             # formatCurrency(), formatNumber(), formatDate(), formatIsoDate(), todayIso(), getDueStatus()
     │   ├── sorting.ts                # sortRows() compatível com pt-BR numeric collation
     │   └── constants.ts              # Definição canônica das 12 TABS, temas e chaves de storage
     ├── providers/
@@ -94,7 +95,7 @@ frontend/
     ├── middleware.ts                 # Guarda de rotas (redireciona não autenticados para /login)
     └── app/
         ├── layout.tsx                # RootLayout (lang="pt-BR", ThemeProvider, QueryProvider)
-        ├── page.tsx                  # Redireciona '/' para '/painel'
+        ├── page.tsx                  # Redireciona '/' para '/dashboard'
         ├── login/
         │   └── page.tsx              # Página pública de login (usa AuthTemplate + LoginForm)
         ├── api/
@@ -105,19 +106,19 @@ frontend/
         │   └── backend/
         │       └── [...path]/route.ts# Proxy BFF: anexa Bearer token do cookie e repassa ao NestJS
         └── (protected)/
-            ├── layout.tsx            # Valida sessão inicial e envolve filhos com AppShellTemplate
-            ├── painel/page.tsx       # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 4)
-            ├── estoque/page.tsx      # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 2)
-            ├── entradas/page.tsx     # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 2)
-            ├── consumo/page.tsx      # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 2)
-            ├── perdas/page.tsx       # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 2)
-            ├── producao/page.tsx     # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 3)
-            ├── vendas/page.tsx       # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 3)
-            ├── despesas/page.tsx     # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 4)
-            ├── creditos/page.tsx     # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 4)
-            ├── contas/page.tsx       # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 4)
-            ├── cadastros/page.tsx    # Placeholder estruturado na Etapa 1 (implementação completa na Etapa 4)
-            └── auditoria/page.tsx    # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            ├── layout.tsx                    # Valida sessão inicial e envolve filhos com AppShellTemplate
+            ├── dashboard/page.tsx            # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            ├── materials/page.tsx            # Casca navegável na Etapa 1 (implementação completa na Etapa 2)
+            ├── material-entries/page.tsx     # Casca navegável na Etapa 1 (implementação completa na Etapa 2)
+            ├── material-consumptions/page.tsx# Casca navegável na Etapa 1 (implementação completa na Etapa 2)
+            ├── material-losses/page.tsx      # Casca navegável na Etapa 1 (implementação completa na Etapa 2)
+            ├── productions/page.tsx          # Casca navegável na Etapa 1 (implementação completa na Etapa 3)
+            ├── sales/page.tsx                # Casca navegável na Etapa 1 (implementação completa na Etapa 3)
+            ├── expenses/page.tsx             # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            ├── partner-credits/page.tsx      # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            ├── cashflow/page.tsx             # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            ├── backups/page.tsx              # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
+            └── audit-logs/page.tsx           # Casca navegável na Etapa 1 (implementação completa na Etapa 4)
 ```
 
 > **Comportamento das 12 páginas em `(protected)/*/page.tsx` na Etapa 1:** Cada rota renderiza um card padronizado exibindo o título da aba, a etapa do roadmap em que seu CRUD/relatório será conectado (Etapa 2, 3 ou 4) e integra o `<main aria-label={tituloDaAba}>` do `AppShellTemplate`, permitindo validar 100% da navegação, foco, responsividade e proteção de sessão já nos testes E2E da Etapa 1.
@@ -170,28 +171,28 @@ Para garantir zero regressão visual, todas as variáveis CSS de `style.css` sã
 
 ### 5.3 Guarda de Navegação e Expiração Estrita de 1 Hora
 - **`src/middleware.ts`:**
-  - Rotas protegidas (`/painel`, `/estoque`, `/entradas`, `/consumo`, `/perdas`, `/producao`, `/vendas`, `/despesas`, `/creditos`, `/contas`, `/cadastros`, `/auditoria` e `/`): se o cookie `factory_session` não existir, redireciona para `/login`.
-  - Rota `/login`: se `factory_session` existir e não houver `?reason=expired`, redireciona para `/painel`.
+  - Rotas protegidas (`/dashboard`, `/materials`, `/material-entries`, `/material-consumptions`, `/material-losses`, `/productions`, `/sales`, `/expenses`, `/partner-credits`, `/cashflow`, `/backups`, `/audit-logs` e `/`): se o cookie `factory_session` não existir, redireciona para `/login`.
+  - Rota `/login`: se `factory_session` existir e não houver `?reason=expired`, redireciona para `/dashboard`.
 - **Interceptador Global no Cliente (`api-client.ts`):**
   - Qualquer resposta `401` em chamadas client-side limpa o cache do `QueryClient` e redireciona imediatamente para `/login?reason=expired`, onde `LoginForm` exibe o alerta `"Sua sessão expirou. Entre novamente."` (paridade exata com `js/api.js`).
 
 ### 5.4 Badges em Tempo Real e Filtros de Navegação no Shell
-- **As 12 Rotas Canônicas (`TABS`):**
-  1. `/painel` — `Painel`
-  2. `/estoque` — `Estoque materiais` *(badge `warn`: qtd de materiais abaixo/igual ao mínimo)*
-  3. `/entradas` — `Compras / Entradas`
-  4. `/consumo` — `Consumo`
-  5. `/perdas` — `Aparas e perdas`
-  6. `/producao` — `Produção`
-  7. `/vendas` — `Vendas` *(badge `warn`: qtd de vendas não recebidas)*
-  8. `/despesas` — `Gastos gerais`
-  9. `/creditos` — `Crédito de sócio`
-  10. `/contas` — `Caixa e contas` *(badge `neg`: soma de compras + despesas não pagas)*
-  11. `/cadastros` — `Planilha e backup`
-  12. `/auditoria` — `Histórico`
+- **As 12 Rotas Canônicas em Inglês (`TABS` — URL em inglês, label UI em `pt-BR`):**
+  1. `/dashboard` — `Painel`
+  2. `/materials` — `Estoque materiais` *(badge `warn`: qtd de materiais abaixo/igual ao mínimo)*
+  3. `/material-entries` — `Compras / Entradas`
+  4. `/material-consumptions` — `Consumo`
+  5. `/material-losses` — `Aparas e perdas`
+  6. `/productions` — `Produção`
+  7. `/sales` — `Vendas` *(badge `warn`: qtd de vendas não recebidas)*
+  8. `/expenses` — `Gastos gerais`
+  9. `/partner-credits` — `Crédito de sócio`
+  10. `/cashflow` — `Caixa e contas` *(badge `neg`: soma de compras + despesas não pagas)*
+  11. `/backups` — `Planilha e backup`
+  12. `/audit-logs` — `Histórico`
 - **Cálculo dos 3 Badges (`useShellBadges`):**
-  - Consulta `GET /api/backend/materials` → conta itens com `isLowStock === true` (`estoque`).
-  - Consulta `GET /api/backend/payables/cashflow` (sem filtro de período) → conta itens com `flow === 'RECEIVABLE'` (`vendas`) e itens com `flow === 'PAYABLE'` (`contas`).
+  - Consulta `GET /api/backend/materials` → conta itens com `isLowStock === true` (`materials`).
+  - Consulta `GET /api/backend/payables/cashflow` (sem filtro de período) → conta itens com `flow === 'RECEIVABLE'` (`sales`) e itens com `flow === 'PAYABLE'` (`cashflow`).
   - Ambas as queries são invalidadas automaticamente após qualquer mutação nas Etapas 2 a 4.
 - **Estado de Período e Busca:**
   - O filtro de período (`from` e `to`) vive em um contexto leve do `(protected)/layout.tsx` (persistindo ao navegar entre abas, exatamente como `P` em `state.js`).
@@ -234,7 +235,7 @@ Como o backend retorna mensagens em inglês acompanhadas de `code`, `translateAp
 - `npm run typecheck` (`tsc --noEmit`): 0 erros obrigatórios.
 
 ### 7.2 Camada 2 — Testes Unitários e Componentes (`Vitest` + `Testing Library`)
-- **`formatters.spec.ts` & `sorting.spec.ts`:** Paridade exata de `brl()`, `num()`, `dt()`, `dueStatus()` (`Vencida`, `Vence hoje`, `Em dia`, `Sem data`) e ordenação `pt-BR` numérica/textual.
+- **`formatters.spec.ts` & `sorting.spec.ts`:** Paridade exata de `formatCurrency()`, `formatNumber()`, `formatDate()`, `getDueStatus()` (`Vencida`, `Vence hoje`, `Em dia`, `Sem data`) e ordenação `pt-BR` numérica/textual.
 - **`api-errors.spec.ts`:** Cobertura de todos os códigos da tabela da Seção 6 + fallback.
 - **Componentes Atomic Design:**
   - `PeriodBar.spec.tsx`: presets *"Este mês"*, *"30 dias"*, *"Tudo"* e edição manual de datas.
@@ -244,9 +245,9 @@ Como o backend retorna mensagens em inglês acompanhadas de `code`, `translateAp
 
 ### 7.3 Camada 3 — Testes E2E de Paridade (`Playwright`)
 Executados contra a API NestJS + banco de teste (`postgres_test`):
-1. Acesso anônimo a `/painel` redireciona automaticamente para `/login`.
+1. Acesso anônimo a `/dashboard` redireciona automaticamente para `/login`.
 2. Login com senha incorreta exibe `"E-mail ou senha inválidos, ou usuário inativo."` sem sair de `/login`.
-3. Login válido com o admin do seed redireciona para `/painel`, exibe nome do usuário no `AppHeader`, `"API conectada"` no `StatusPill` e permite navegar pelas 12 rotas no desktop e no menu mobile.
-4. Contadores de badges em `MainNav` refletem dados reais criados na API (material abaixo do mínimo → badge em `Estoque materiais`; despesa em aberto → badge em `Caixa e contas`; venda em aberto → badge em `Vendas`).
-5. Clicar em *"Sair"* revoga a sessão no backend, limpa o cookie `factory_session` e bloqueia retorno a `/painel`.
+3. Login válido com o admin do seed redireciona para `/dashboard`, exibe nome do usuário no `AppHeader`, `"API conectada"` no `StatusPill` e permite navegar pelas 12 rotas em inglês no desktop e no menu mobile.
+4. Contadores de badges em `MainNav` refletem dados reais criados na API (material abaixo do mínimo → badge em `Estoque materiais` (`/materials`); despesa em aberto → badge em `Caixa e contas` (`/cashflow`); venda em aberto → badge em `Vendas` (`/sales`)).
+5. Clicar em *"Sair"* revoga a sessão no backend, limpa o cookie `factory_session` e bloqueia retorno a `/dashboard`.
 6. Simulação de token inválido/expirado (`401`) redireciona para `/login?reason=expired` exibindo `"Sua sessão expirou. Entre novamente."`.
