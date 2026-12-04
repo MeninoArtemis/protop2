@@ -300,3 +300,139 @@ export interface CreateSaleRequest {
 }
 
 export type UpdateSaleRequest = Partial<CreateSaleRequest>;
+
+export type ExpenseKind = 'OPERATIONAL' | 'INVESTMENT';
+
+export interface ExpenseDto {
+  id: string;
+  date: string;
+  kind: ExpenseKind;
+  category: string;
+  description: string;
+  amount: number;
+  isPaid: boolean;
+  dueDate: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateExpenseRequest {
+  date?: string;
+  kind: ExpenseKind;
+  category: string;
+  description: string;
+  amount: number;
+  isPaid?: boolean;
+  dueDate?: string | null;
+}
+
+export type UpdateExpenseRequest = Partial<CreateExpenseRequest>;
+
+export interface PartnerCreditDto {
+  id: string;
+  date: string;
+  partnerName: string;
+  description: string;
+  amount: number;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PartnerCreditsResponseDto {
+  items: PartnerCreditDto[];
+  periodTotal: number;
+  allTimeTotal: number;
+}
+
+export interface CreatePartnerCreditRequest {
+  date?: string;
+  partnerName?: string;
+  description: string;
+  amount: number;
+}
+
+export type UpdatePartnerCreditRequest = Partial<CreatePartnerCreditRequest>;
+
+export interface DashboardChartItem {
+  label: string;
+  value: number;
+}
+
+export interface LowStockAlertDto {
+  materialId: string;
+  name: string;
+  unit: string;
+  stock: number;
+  minStock: number;
+  deficit: number;
+}
+
+export interface DashboardSummaryDto {
+  period: {
+    from: string | null;
+    to: string | null;
+  };
+  revenue: number;
+  materialPurchasesSpend: number;
+  materialConsumptionCost: number;
+  materialLossCost: number;
+  recyclableLossCost: number;
+  definitiveLossCost: number;
+  operationalExpenses: number;
+  investments: number;
+  factorySpend: number;
+  operationalResult: number;
+  profitMarginPct: number | null;
+  partnerCreditsPeriod: number;
+  netCashWithPartnerAndInvestments: number;
+  receivablesTotal: number;
+  payablesTotal: number;
+  inventoryCostValue: number;
+  lowStockAlerts: LowStockAlertDto[];
+  charts: {
+    productionByLine: DashboardChartItem[];
+    productionByProduct: DashboardChartItem[];
+    salesByProduct: DashboardChartItem[];
+    salesByCustomer: DashboardChartItem[];
+    lossesByReason: DashboardChartItem[];
+    consumptionByArea: DashboardChartItem[];
+    productionByArea: DashboardChartItem[];
+  };
+}
+
+export interface BackupImportResponseDto {
+  imported: {
+    materials: number;
+    entries: number;
+    consumptions: number;
+    losses: number;
+    products: number;
+    productions: number;
+    sales: number;
+    expenses: number;
+    partnerCredits: number;
+  };
+}
+
+export interface BackupResetResponseDto {
+  reset: boolean;
+}
+
+export interface AuditLogActorDto {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface AuditLogDto {
+  id: string;
+  actorId: string | null;
+  actor: AuditLogActorDto | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  changes: Record<string, unknown> | null;
+  createdAt: string;
+}
