@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -61,14 +62,17 @@ export interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<ThemeMode>('auto');
+  const themeRef = useRef<ThemeMode>('auto');
 
   useEffect(() => {
     const stored = readStoredTheme();
+    themeRef.current = stored;
     setThemeState(stored);
     applyThemeToDocument(stored);
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
+    themeRef.current = next;
     setThemeState(next);
     applyThemeToDocument(next);
     try {
@@ -79,18 +83,10 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   }, []);
 
   const cycleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const idx = THEME_CYCLE.indexOf(current);
-      const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
-      applyThemeToDocument(next);
-      try {
-        window.localStorage.setItem(THEME_KEY, next);
-      } catch {
-        // Ignore storage write errors
-      }
-      return next;
-    });
-  }, []);
+    const idx = THEME_CYCLE.indexOf(themeRef.current);
+    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
+    setTheme(next);
+  }, [setTheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, setTheme, cycleTheme }),
