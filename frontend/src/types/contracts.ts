@@ -57,6 +57,113 @@ export interface CreateMaterialRequest {
 
 export type UpdateMaterialRequest = Partial<CreateMaterialRequest>;
 
+export interface DeleteResponse {
+  deleted: boolean;
+  id: string;
+}
+
+export interface MaterialEntryItem {
+  id: string;
+  date: string;
+  materialId: string;
+  materialName: string;
+  materialUnit: string;
+  quantity: number;
+  unitCost: number;
+  extraCost: number;
+  totalAmount: number;
+  supplier: string | null;
+  isPaid: boolean;
+  dueDate: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMaterialEntryRequest {
+  date: string;
+  materialId: string;
+  quantity: number;
+  unitCost: number;
+  extraCost?: number;
+  supplier?: string | null;
+  isPaid?: boolean;
+  dueDate?: string | null;
+}
+
+export type UpdateMaterialEntryRequest = Partial<CreateMaterialEntryRequest>;
+
+export interface MaterialConsumptionItem {
+  id: string;
+  date: string;
+  materialId: string;
+  materialName: string;
+  materialUnit: string;
+  quantity: number;
+  area: string;
+  totalCost: number;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMaterialConsumptionRequest {
+  date: string;
+  materialId: string;
+  quantity: number;
+  area?: string;
+}
+
+export type UpdateMaterialConsumptionRequest = Partial<CreateMaterialConsumptionRequest>;
+
+export type LossKind = 'RECYCLABLE' | 'DEFINITIVE';
+
+export interface MaterialLossItem {
+  id: string;
+  date: string;
+  materialId: string;
+  materialName: string;
+  materialUnit: string;
+  quantity: number;
+  area: string;
+  kind: LossKind;
+  reason: string;
+  totalCost: number;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MaterialLossesSummary {
+  recyclableCost: number;
+  definitiveCost: number;
+  totalCost: number;
+}
+
+export interface MaterialLossesResponse {
+  items: MaterialLossItem[];
+  summary: MaterialLossesSummary;
+}
+
+export interface CreateMaterialLossRequest {
+  date: string;
+  materialId: string;
+  quantity: number;
+  area?: string;
+  kind?: LossKind;
+  reason: string;
+}
+
+export type UpdateMaterialLossRequest = Partial<CreateMaterialLossRequest>;
+
+export interface LookupsResponse {
+  areas: string[];
+  customers: string[];
+  partners: string[];
+  expenseCategories: string[];
+  productionLines: string[];
+}
+
 export type DueStatus = 'OVERDUE' | 'DUE_TODAY' | 'ON_TIME' | 'NO_DUE_DATE';
 
 export type PayableSourceType = 'MATERIAL_ENTRY' | 'EXPENSE' | 'SALE';
