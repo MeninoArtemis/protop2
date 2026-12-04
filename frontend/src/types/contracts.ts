@@ -197,3 +197,106 @@ export interface CashflowResponse {
   totalReceivable: number;
   projectedNet: number;
 }
+
+export interface ProductDto {
+  id: string;
+  name: string;
+  unit: string;
+  defaultGoal: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProductRequest {
+  name: string;
+  unit?: string;
+  defaultGoal?: number | null;
+}
+
+export type UpdateProductRequest = Partial<CreateProductRequest>;
+
+export interface ProductionDto {
+  id: string;
+  date: string;
+  line: string;
+  productId: string | null;
+  productName: string;
+  unit: string;
+  area: string;
+  quantity: number;
+  goal: number | null;
+  goalAttainmentPct: number | null;
+  notes: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProductionRequest {
+  date: string;
+  line: string;
+  productId?: string;
+  productName: string;
+  unit?: string;
+  area: string;
+  quantity: number;
+  goal?: number | null;
+  notes?: string | null;
+}
+
+export type UpdateProductionRequest = Partial<CreateProductionRequest>;
+
+export type FinishedStockStatus = 'AVAILABLE' | 'ZERO' | 'OVER_SOLD';
+
+export interface FinishedStockItemDto {
+  productName: string;
+  unit: string;
+  producedQuantity: number;
+  soldQuantity: number;
+  stockQuantity: number;
+  status: FinishedStockStatus;
+}
+
+export interface AreaUnitCostDto {
+  area: string;
+  producedQuantity: number;
+  unit: string | null;
+  materialCost: number;
+  costPerUnit: number | null;
+}
+
+export interface SaleDto {
+  id: string;
+  date: string;
+  productId: string | null;
+  productName: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  grossAmount: number;
+  totalAmount: number;
+  customer: string | null;
+  isPaid: boolean;
+  dueDate: string | null;
+  notes: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSaleRequest {
+  date: string;
+  productId?: string;
+  productName: string;
+  unit?: string;
+  quantity: number;
+  unitPrice: number;
+  discount?: number;
+  customer?: string | null;
+  isPaid?: boolean;
+  dueDate?: string | null;
+  notes?: string | null;
+}
+
+export type UpdateSaleRequest = Partial<CreateSaleRequest>;
