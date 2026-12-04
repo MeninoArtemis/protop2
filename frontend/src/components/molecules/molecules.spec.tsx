@@ -7,7 +7,8 @@ import { EmptyTableState } from './EmptyTableState';
 import { FormField } from './FormField';
 import { KpiCard } from './KpiCard';
 import { SearchBar } from './SearchBar';
-import { StatusPill } from './StatusPill';
+import { SidebarNavGroup } from './SidebarNavGroup';
+import { SidebarNavItem } from './SidebarNavItem';
 
 describe('Molecules', () => {
   it('renders FormField with connected label, hint, and error message', () => {
@@ -88,17 +89,6 @@ describe('Molecules', () => {
     expect(screen.getByRole('alert')).toHaveClass('alert-card', 'alert-danger');
   });
 
-  it('renders StatusPill with aria-live="polite" and data-state', () => {
-    const { container } = render(
-      <StatusPill state="pending" text="Sincronizando..." />,
-    );
-
-    const pill = container.querySelector('.status-pill');
-    expect(pill).toHaveAttribute('data-state', 'pending');
-    const text = screen.getByText('Sincronizando...');
-    expect(text).toHaveAttribute('aria-live', 'polite');
-  });
-
   it('renders EmptyTableState with and without active filters', async () => {
     const user = userEvent.setup();
     const onClearFilters = vi.fn();
@@ -130,5 +120,78 @@ describe('Molecules', () => {
     expect(screen.getByText(/Nenhum resultado para os filtros ativos/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(onClearFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders SidebarNavItem with active state, badge, collapsed attributes, and click callback', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+
+    const { rerender } = render(
+      <SidebarNavItem
+        href="/materials"
+        label="Estoque materiais"
+        icon="materials"
+        isActive
+        badge={{ count: 3, variant: 'warn' }}
+        onNavigate={onNavigate}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /Estoque materiais/ });
+    expect(link).toHaveAttribute('href', '/materials');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).toHaveClass('sidebar-item', 'on');
+    expect(link).not.toHaveAttribute('title');
+    expect(link).not.toHaveAttribute('aria-label');
+
+    const badge = link.querySelector('.tab-badge');
+    expect(badge).toHaveTextContent('3');
+    expect(badge).toHaveClass('warn');
+
+    await user.click(link);
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SidebarNavItem
+        href="/materials"
+        label="Estoque materiais"
+        icon="materials"
+        isActive={false}
+        collapsed
+        badge={{ count: 3, variant: 'warn' }}
+        onNavigate={onNavigate}
+      />,
+    );
+
+    const collapsedLink = screen.getByRole('link', { name: 'Estoque materiais (3)' });
+    expect(collapsedLink).not.toHaveAttribute('aria-current');
+    expect(collapsedLink).toHaveClass('sidebar-item');
+    expect(collapsedLink).not.toHaveClass('on');
+    expect(collapsedLink).toHaveAttribute('title', 'Estoque materiais');
+  });
+
+  it('renders SidebarNavGroup heading when expanded and hides heading with divider when collapsed', () => {
+    const { container, rerender } = render(
+      <SidebarNavGroup label="Estoque" collapsed={false}>
+        <span>Item 1</span>
+      </SidebarNavGroup>,
+    );
+
+    const group = screen.getByRole('group', { name: 'Estoque' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByText('Item 1')).toBeInTheDocument();
+
+    const heading = container.querySelector('.sidebar-group-title');
+    expect(heading).toHaveTextContent('Estoque');
+    expect(heading).not.toHaveAttribute('aria-hidden');
+    expect(container.querySelector('.sidebar-group-divider')).toHaveAttribute('aria-hidden', 'true');
+
+    rerender(
+      <SidebarNavGroup label="Estoque" collapsed>
+        <span>Item 1</span>
+      </SidebarNavGroup>,
+    );
+
+    expect(container.querySelector('.sidebar-group-title')).toHaveAttribute('aria-hidden', 'true');
   });
 });

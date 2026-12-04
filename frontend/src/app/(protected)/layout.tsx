@@ -10,14 +10,12 @@ import { PeriodProvider } from '@/features/shell/period-context';
 import { useShellBadges } from '@/features/shell/use-shell-badges';
 import { ApiClientError, translateApiError } from '@/lib/api-errors';
 import { TABS } from '@/lib/constants';
-import { useSyncStatus } from '@/providers/query-provider';
 
 function ProtectedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/dashboard';
   const logoutMutation = useLogout();
   const isLoggingOut = !logoutMutation.isIdle;
   const sessionQuery = useSession(!isLoggingOut);
-  const syncStatus = useSyncStatus();
   const isAuthenticated = Boolean(sessionQuery.data) && !isLoggingOut;
   const badges = useShellBadges(isAuthenticated);
 
@@ -69,7 +67,6 @@ function ProtectedShell({ children }: { children: ReactNode }) {
       activeHref={pathname}
       activeTabLabel={activeTab.label}
       userName={sessionQuery.data.user.name}
-      syncStatus={syncStatus}
       badges={badges}
       onLogout={() => logoutMutation.mutate()}
       isLoggingOut={logoutMutation.isPending}

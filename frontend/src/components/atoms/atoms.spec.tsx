@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { NAV_GROUPS, TABS } from '@/lib/constants';
 import { Badge, TabBadge } from './Badge';
 import { BarTrack } from './BarTrack';
 import { Button } from './Button';
@@ -8,7 +9,6 @@ import { Icon } from './Icon';
 import { Input } from './Input';
 import { Label } from './Label';
 import { Select } from './Select';
-import { StatusDot } from './StatusDot';
 import { Textarea } from './Textarea';
 
 describe('Atoms', () => {
@@ -82,22 +82,6 @@ describe('Atoms', () => {
     });
   });
 
-  describe('StatusDot', () => {
-    it('renders with status-dot class and state attribute', () => {
-      const { container, rerender } = render(<StatusDot state="ok" />);
-      const dot = container.querySelector('.status-dot');
-      expect(dot).toBeInTheDocument();
-      expect(dot).toHaveAttribute('data-state', 'ok');
-      expect(dot).toHaveAttribute('aria-hidden', 'true');
-
-      rerender(<StatusDot state="pending" />);
-      expect(container.querySelector('.status-dot')).toHaveAttribute('data-state', 'pending');
-
-      rerender(<StatusDot state="error" />);
-      expect(container.querySelector('.status-dot')).toHaveAttribute('data-state', 'error');
-    });
-  });
-
   describe('BarTrack', () => {
     it('clamps width percentage between 0 and 100', () => {
       const { container, rerender } = render(<BarTrack percentage={65} />);
@@ -134,6 +118,29 @@ describe('Atoms', () => {
       const svg = container.querySelector('svg.ico');
       expect(svg).toBeInTheDocument();
       expect(svg).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('renders all navigation and sidebar toggle icons with non-empty SVG paths', () => {
+      const iconNames = [
+        ...TABS.map((tab) => tab.icon),
+        'sidebar-collapse' as const,
+        'sidebar-expand' as const,
+      ];
+
+      const { container } = render(
+        <div>
+          {iconNames.map((name, idx) => (
+            <Icon key={`${name}-${idx}`} name={name} />
+          ))}
+        </div>,
+      );
+
+      const paths = container.querySelectorAll('svg.ico path');
+      expect(paths).toHaveLength(iconNames.length);
+      paths.forEach((path) => {
+        expect(path.getAttribute('d')).toBeTruthy();
+      });
+      expect(NAV_GROUPS).toHaveLength(5);
     });
   });
 });

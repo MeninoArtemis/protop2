@@ -29,7 +29,6 @@ export function useLogin() {
         },
         false,
       ),
-    meta: { skipSyncStatus: true },
     onSuccess: (data) => {
       queryClient.setQueryData(AUTH_ME_QUERY_KEY, data);
     },
@@ -49,7 +48,6 @@ export function useLogout() {
         },
         false,
       ),
-    meta: { skipSyncStatus: true },
     onSettled: () => {
       queryClient.clear();
       router.replace('/login');

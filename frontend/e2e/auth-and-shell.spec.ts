@@ -52,7 +52,7 @@ test.describe('Auth & Authenticated Shell', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('logs in with seeded admin, shows header and status pill, and renders 3 live badges', async ({
+  test('logs in with seeded admin, shows topbar without status pill, and renders 3 live badges', async ({
     page,
     request,
   }) => {
@@ -102,12 +102,9 @@ test.describe('Auth & Authenticated Shell', () => {
 
     await loginViaUi(page);
 
-    const header = page.locator('header.top');
+    const header = page.locator('header.topbar');
     await expect(header).toContainText(ADMIN_NAME);
-
-    const statusPill = header.locator('.status-pill');
-    await expect(statusPill).toHaveAttribute('data-state', 'ok');
-    await expect(statusPill).toContainText('API conectada');
+    await expect(header.locator('.status-pill')).toHaveCount(0);
 
     const nav = page.getByRole('navigation', { name: 'Navegação principal' });
 
@@ -144,18 +141,19 @@ test.describe('Auth & Authenticated Shell', () => {
     ).toHaveAttribute('aria-current', 'page');
 
     await page.setViewportSize({ width: 390, height: 844 });
-    const navToggle = page.locator('#nav-toggle');
-    await expect(navToggle).toBeVisible();
-    await expect(navToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(navToggle).toContainText('Histórico');
+    const topbar = page.locator('header.topbar');
+    const mobileToggle = page.locator('#sidebar-mobile-toggle');
+    await expect(mobileToggle).toBeVisible();
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(topbar).toContainText('Histórico');
 
-    await navToggle.click();
-    await expect(navToggle).toHaveAttribute('aria-expanded', 'true');
+    await mobileToggle.click();
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');
 
     await nav.getByRole('link', { name: /Vendas/ }).click();
     await expect(page).toHaveURL(/\/sales$/);
-    await expect(navToggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(navToggle).toContainText('Vendas');
+    await expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(topbar).toContainText('Vendas');
 
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/login$/);
