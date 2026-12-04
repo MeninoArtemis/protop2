@@ -114,6 +114,7 @@ export default function MaterialsPage() {
       await remove.mutateAsync(material.id);
       if (editingMaterial?.id === material.id) {
         setEditingMaterial(null);
+        setFormError(null);
       }
     } catch (error) {
       setActionError(translateApiError(error));

@@ -18,6 +18,10 @@ function safeNumber(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+function round3(value: number): number {
+  return Math.round((value + Number.EPSILON) * 1000) / 1000;
+}
+
 export function calcEntryPreview(
   qty: number,
   unitCost: number,
@@ -43,9 +47,9 @@ export function calcConsumptionPreview(
   const safeAvgCost = safeNumber(avgCost);
   const safeEditingQty = safeNumber(editingSameMaterialQty);
 
-  const availableStock = safeCurrentStock + safeEditingQty;
+  const availableStock = round3(safeCurrentStock + safeEditingQty);
   const estimatedCost = safeQty * safeAvgCost;
-  const remainingStock = availableStock - safeQty;
+  const remainingStock = round3(availableStock - safeQty);
 
   return { availableStock, estimatedCost, remainingStock };
 }
@@ -61,7 +65,7 @@ export function calcLossPreview(
   const safeAvgCost = safeNumber(avgCost);
   const safeEditingQty = safeNumber(editingSameMaterialQty);
 
-  const availableStock = safeCurrentStock + safeEditingQty;
+  const availableStock = round3(safeCurrentStock + safeEditingQty);
   const estimatedCost = safeQty * safeAvgCost;
 
   return { availableStock, estimatedCost };

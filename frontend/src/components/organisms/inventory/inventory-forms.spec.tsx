@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { MaterialItem } from '@/types/contracts';
+import type {
+  MaterialConsumptionItem,
+  MaterialEntryItem,
+  MaterialItem,
+  MaterialLossItem,
+} from '@/types/contracts';
 import { ConsumptionForm } from './ConsumptionForm';
 import { EntryForm } from './EntryForm';
 import { LossForm } from './LossForm';
@@ -134,6 +139,103 @@ describe('EntryForm', () => {
       }),
     );
   });
+
+  it('rejects negative unitCost or extraCost with inline alert and clamps preview to non-negative', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<EntryForm materials={sampleMaterials} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('Quantidade'), '10');
+    await user.type(screen.getByLabelText('Valor unitário (R$)'), '-5');
+
+    const preview = screen.getByRole('status');
+    expect(preview).toHaveTextContent('R$ 0,00');
+
+    await user.click(screen.getByRole('button', { name: 'Registrar entrada' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Custo unitário e frete/despesa não podem ser negativos.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Valor unitário (R$)'));
+    await user.type(screen.getByLabelText('Valor unitário (R$)'), '10');
+    await user.clear(screen.getByLabelText('Frete / extras (R$)'));
+    await user.type(screen.getByLabelText('Frete / extras (R$)'), '-2');
+
+    await user.click(screen.getByRole('button', { name: 'Registrar entrada' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Custo unitário e frete/despesa não podem ser negativos.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('populates fields in edit mode, preserves supplier when changing material, and calls onCancelEdit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onCancelEdit = vi.fn();
+    const editingEntry: MaterialEntryItem = {
+      id: 'entry-1',
+      date: '2026-11-15',
+      materialId: 'mat-1',
+      materialName: 'PEBD Virgem',
+      materialUnit: 'kg',
+      quantity: 25,
+      unitCost: 8.5,
+      extraCost: 15,
+      totalAmount: 227.5,
+      supplier: 'Fornecedor Personalizado',
+      isPaid: false,
+      dueDate: '2026-12-01',
+      createdById: 'user-1',
+      createdAt: '2026-11-15T00:00:00.000Z',
+      updatedAt: '2026-11-15T00:00:00.000Z',
+    };
+
+    render(
+      <EntryForm
+        materials={sampleMaterials}
+        editingEntry={editingEntry}
+        onSubmit={onSubmit}
+        onCancelEdit={onCancelEdit}
+      />,
+    );
+
+    expect(
+      screen.getByText('Editar entrada / compra de material'),
+    ).toBeInTheDocument();
+    expect((screen.getByLabelText('Fornecedor') as HTMLInputElement).value).toBe(
+      'Fornecedor Personalizado',
+    );
+    expect((screen.getByLabelText('Quantidade') as HTMLInputElement).value).toBe(
+      '25',
+    );
+    expect((screen.getByLabelText('Vencimento') as HTMLInputElement).value).toBe(
+      '2026-12-01',
+    );
+
+    // Changing material in edit mode preserves existing supplier
+    await user.selectOptions(screen.getByLabelText('Material'), 'mat-2');
+    expect((screen.getByLabelText('Fornecedor') as HTMLInputElement).value).toBe(
+      'Fornecedor Personalizado',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: '2026-11-15',
+        materialId: 'mat-2',
+        quantity: 25,
+        unitCost: 8.5,
+        extraCost: 15,
+        supplier: 'Fornecedor Personalizado',
+        isPaid: false,
+        dueDate: '2026-12-01',
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onCancelEdit).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('MaterialForm', () => {
@@ -251,6 +353,64 @@ describe('ConsumptionForm', () => {
       }),
     );
   });
+
+  it('restores editingConsumption.quantity with decimal precision in edit mode, submits updates, and calls onCancelEdit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onCancelEdit = vi.fn();
+    const decimalMaterials: MaterialItem[] = [
+      {
+        ...sampleMaterials[0],
+        stock: 0.7,
+        averageCost: 10,
+      },
+    ];
+    const editingConsumption: MaterialConsumptionItem = {
+      id: 'cons-1',
+      date: '2026-11-20',
+      materialId: 'mat-1',
+      materialName: 'PEBD Virgem',
+      materialUnit: 'kg',
+      quantity: 0.1,
+      area: 'Extrusão 01',
+      totalCost: 1,
+      createdById: 'user-1',
+      createdAt: '2026-11-20T00:00:00.000Z',
+      updatedAt: '2026-11-20T00:00:00.000Z',
+    };
+
+    render(
+      <ConsumptionForm
+        materials={decimalMaterials}
+        areas={['Extrusão 01']}
+        editingConsumption={editingConsumption}
+        onSubmit={onSubmit}
+        onCancelEdit={onCancelEdit}
+      />,
+    );
+
+    expect(screen.getByText('Editar consumo de material')).toBeInTheDocument();
+    const qtyInput = screen.getByLabelText('Quantidade consumida');
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '0.8');
+
+    const preview = screen.getByRole('status');
+    expect(preview).toHaveTextContent('Saldo restante: 0 kg');
+    expect(preview.querySelector('strong')).toHaveClass('pos');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: '2026-11-20',
+        materialId: 'mat-1',
+        quantity: 0.8,
+        area: 'Extrusão 01',
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onCancelEdit).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('LossForm', () => {
@@ -315,5 +475,59 @@ describe('LossForm', () => {
         reason: 'Apara de borda',
       }),
     );
+  });
+
+  it('restores editingLoss.quantity into available stock in edit mode, submits updates, and calls onCancelEdit', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onCancelEdit = vi.fn();
+    const editingLoss: MaterialLossItem = {
+      id: 'loss-1',
+      date: '2026-11-22',
+      materialId: 'mat-2',
+      materialName: 'Pigmento Azul',
+      materialUnit: 'un',
+      quantity: 10,
+      area: 'Extrusão 01',
+      kind: 'DEFINITIVE',
+      reason: 'Contaminação',
+      totalCost: 200,
+      createdById: 'user-1',
+      createdAt: '2026-11-22T00:00:00.000Z',
+      updatedAt: '2026-11-22T00:00:00.000Z',
+    };
+
+    render(
+      <LossForm
+        materials={sampleMaterials}
+        areas={['Extrusão 01']}
+        editingLoss={editingLoss}
+        onSubmit={onSubmit}
+        onCancelEdit={onCancelEdit}
+      />,
+    );
+
+    expect(
+      screen.getByText('Editar aparas / perda de material'),
+    ).toBeInTheDocument();
+    // mat-2 has stock 5 + restored 10 = 15 available
+    const qtyInput = screen.getByLabelText('Quantidade');
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '15');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: '2026-11-22',
+        materialId: 'mat-2',
+        quantity: 15,
+        kind: 'DEFINITIVE',
+        area: 'Extrusão 01',
+        reason: 'Contaminação',
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onCancelEdit).toHaveBeenCalledTimes(1);
   });
 });

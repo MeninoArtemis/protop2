@@ -173,6 +173,7 @@ export default function MaterialLossesPage() {
       await remove.mutateAsync(loss.id);
       if (editingLoss?.id === loss.id) {
         setEditingLoss(null);
+        setFormError(null);
       }
     } catch (error) {
       setActionError(translateApiError(error));

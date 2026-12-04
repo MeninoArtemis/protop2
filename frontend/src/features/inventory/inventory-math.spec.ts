@@ -31,6 +31,19 @@ describe('inventory-math', () => {
         effectiveUnitCost: 0,
       });
     });
+
+    it('normalizes non-finite inputs safely to 0', () => {
+      expect(
+        calcEntryPreview(
+          Number.NaN,
+          Number.POSITIVE_INFINITY,
+          Number.NEGATIVE_INFINITY,
+        ),
+      ).toEqual({
+        total: 0,
+        effectiveUnitCost: 0,
+      });
+    });
   });
 
   describe('calcConsumptionPreview', () => {
@@ -59,6 +72,30 @@ describe('inventory-math', () => {
         remainingStock: 50,
       });
     });
+
+    it('avoids IEEE-754 drift when restoring decimal quantity in edit mode', () => {
+      // 0.7 + 0.1 === 0.7999999999999999 in raw JS floats; round3 aligns with backend.
+      expect(calcConsumptionPreview(0.8, 0.7, 10, 0.1)).toEqual({
+        availableStock: 0.8,
+        estimatedCost: 8,
+        remainingStock: 0,
+      });
+    });
+
+    it('normalizes non-finite inputs safely to 0', () => {
+      expect(
+        calcConsumptionPreview(
+          Number.NaN,
+          Number.POSITIVE_INFINITY,
+          Number.NEGATIVE_INFINITY,
+          Number.NaN,
+        ),
+      ).toEqual({
+        availableStock: 0,
+        estimatedCost: 0,
+        remainingStock: 0,
+      });
+    });
   });
 
   describe('calcLossPreview', () => {
@@ -73,6 +110,27 @@ describe('inventory-math', () => {
       expect(calcLossPreview(15, 70, 4.5, 10)).toEqual({
         availableStock: 80,
         estimatedCost: 67.5,
+      });
+    });
+
+    it('avoids IEEE-754 drift when restoring decimal quantity in edit mode', () => {
+      expect(calcLossPreview(0.8, 0.7, 10, 0.1)).toEqual({
+        availableStock: 0.8,
+        estimatedCost: 8,
+      });
+    });
+
+    it('normalizes non-finite inputs safely to 0', () => {
+      expect(
+        calcLossPreview(
+          Number.NEGATIVE_INFINITY,
+          Number.NaN,
+          Number.POSITIVE_INFINITY,
+          Number.POSITIVE_INFINITY,
+        ),
+      ).toEqual({
+        availableStock: 0,
+        estimatedCost: 0,
       });
     });
   });

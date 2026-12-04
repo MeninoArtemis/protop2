@@ -137,6 +137,7 @@ export default function MaterialConsumptionsPage() {
       await remove.mutateAsync(consumption.id);
       if (editingConsumption?.id === consumption.id) {
         setEditingConsumption(null);
+        setFormError(null);
       }
     } catch (error) {
       setActionError(translateApiError(error));

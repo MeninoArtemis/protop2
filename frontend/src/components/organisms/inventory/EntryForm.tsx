@@ -31,14 +31,6 @@ export function EntryForm({
   isSubmitting = false,
   errorMessage = null,
 }: EntryFormProps) {
-  const defaultMaterial = useMemo(
-    () =>
-      editingEntry
-        ? materials.find((m) => m.id === editingEntry.materialId) ?? materials[0]
-        : materials[0],
-    [editingEntry, materials],
-  );
-
   const [date, setDate] = useState(
     editingEntry ? editingEntry.date.slice(0, 10) : todayIso(),
   );
@@ -55,9 +47,7 @@ export function EntryForm({
     editingEntry ? String(editingEntry.extraCost ?? 0) : '0',
   );
   const [supplier, setSupplier] = useState(
-    editingEntry
-      ? (editingEntry.supplier ?? '')
-      : (defaultMaterial?.supplier ?? ''),
+    editingEntry ? (editingEntry.supplier ?? '') : (materials[0]?.supplier ?? ''),
   );
   const [isPaid, setIsPaid] = useState(editingEntry ? editingEntry.isPaid : true);
   const [dueDate, setDueDate] = useState(
@@ -100,6 +90,18 @@ export function EntryForm({
   }, [editingEntry?.id]);
 
   useEffect(() => {
+    if (!editingEntry) {
+      return;
+    }
+    setIsPaid(editingEntry.isPaid);
+    setDueDate(
+      !editingEntry.isPaid && editingEntry.dueDate
+        ? editingEntry.dueDate.slice(0, 10)
+        : '',
+    );
+  }, [editingEntry?.id, editingEntry?.isPaid, editingEntry?.dueDate]);
+
+  useEffect(() => {
     if (!editingEntry && !materialId && materials.length > 0) {
       setMaterialId(materials[0].id);
       setSupplier(materials[0].supplier ?? '');
@@ -114,9 +116,9 @@ export function EntryForm({
   const preview = useMemo(
     () =>
       calcEntryPreview(
-        Number.parseFloat(quantity) || 0,
-        Number.parseFloat(unitCost) || 0,
-        Number.parseFloat(extraCost) || 0,
+        Math.max(0, Number.parseFloat(quantity) || 0),
+        Math.max(0, Number.parseFloat(unitCost) || 0),
+        Math.max(0, Number.parseFloat(extraCost) || 0),
       ),
     [quantity, unitCost, extraCost],
   );
@@ -153,10 +155,17 @@ export function EntryForm({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsedQuantity = Number.parseFloat(quantity) || 0;
+    const parsedUnitCost = Number.parseFloat(unitCost) || 0;
+    const parsedExtraCost = Number.parseFloat(extraCost) || 0;
     if (!materialId || parsedQuantity <= 0) {
       setLocalError(
         'Selecione um material e informe quantidade maior que zero.',
       );
+      return;
+    }
+
+    if (parsedUnitCost < 0 || parsedExtraCost < 0) {
+      setLocalError('Custo unitário e frete/despesa não podem ser negativos.');
       return;
     }
 
@@ -165,8 +174,8 @@ export function EntryForm({
       date: date || todayIso(),
       materialId,
       quantity: parsedQuantity,
-      unitCost: Number.parseFloat(unitCost) || 0,
-      extraCost: Number.parseFloat(extraCost) || 0,
+      unitCost: parsedUnitCost,
+      extraCost: parsedExtraCost,
       supplier: supplier.trim() || null,
       isPaid,
       dueDate: isPaid ? null : dueDate || null,

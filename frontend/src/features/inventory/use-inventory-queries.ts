@@ -94,6 +94,11 @@ export function useMaterialMutations() {
   const invalidate = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: MATERIALS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: MATERIAL_ENTRIES_QUERY_KEY }),
+      queryClient.invalidateQueries({
+        queryKey: MATERIAL_CONSUMPTIONS_QUERY_KEY,
+      }),
+      queryClient.invalidateQueries({ queryKey: MATERIAL_LOSSES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
     ]);
   };

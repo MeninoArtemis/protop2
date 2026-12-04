@@ -87,7 +87,7 @@ export function ConsumptionForm({
   const preview = useMemo(
     () =>
       calcConsumptionPreview(
-        Number.parseFloat(quantity) || 0,
+        Math.max(0, Number.parseFloat(quantity) || 0),
         selectedMaterial?.stock ?? 0,
         selectedMaterial?.averageCost ?? 0,
         editingSameMaterialQty,

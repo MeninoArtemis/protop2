@@ -126,7 +126,10 @@ export default function MaterialEntriesPage() {
   const handleTogglePaid = async (entry: MaterialEntryItem) => {
     setActionError(null);
     try {
-      await togglePaid.mutateAsync(entry.id);
+      const updated = await togglePaid.mutateAsync(entry.id);
+      if (editingEntry?.id === entry.id) {
+        setEditingEntry(updated);
+      }
     } catch (error) {
       setActionError(translateApiError(error));
     }
@@ -145,6 +148,7 @@ export default function MaterialEntriesPage() {
       await remove.mutateAsync(entry.id);
       if (editingEntry?.id === entry.id) {
         setEditingEntry(null);
+        setFormError(null);
       }
     } catch (error) {
       setActionError(translateApiError(error));
