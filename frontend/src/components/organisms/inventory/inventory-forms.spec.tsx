@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { MaterialItem } from '@/types/contracts';
+import { ConsumptionForm } from './ConsumptionForm';
 import { EntryForm } from './EntryForm';
+import { LossForm } from './LossForm';
 import { MaterialForm } from './MaterialForm';
 
 const sampleMaterials: MaterialItem[] = [
@@ -185,5 +187,133 @@ describe('MaterialForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onCancelEdit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ConsumptionForm', () => {
+  it('shows live preview with negative remaining stock highlighted and blocks submission when quantity exceeds available stock', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ConsumptionForm
+        materials={sampleMaterials}
+        areas={['Extrusão 01', 'Corte e Solda']}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const qtyInput = screen.getByLabelText('Quantidade consumida');
+    await user.type(qtyInput, '400');
+
+    const preview = screen.getByRole('status');
+    expect(preview).toHaveTextContent('Custo médio:');
+    expect(preview).toHaveTextContent('R$ 8,00/kg');
+    expect(preview).toHaveTextContent('Custo estimado:');
+    expect(preview).toHaveTextContent('R$ 3.200,00');
+    expect(preview).toHaveTextContent('Saldo restante:');
+    expect(preview).toHaveTextContent('-20 kg');
+    const remainingEl = preview.querySelector('strong');
+    expect(remainingEl).toHaveClass('neg');
+
+    await user.click(screen.getByRole('button', { name: 'Registrar consumo' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Saldo insuficiente no estoque (disponível: 380).',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('submits normalized consumption payload with default area when blank and renders areas datalist', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(
+      <ConsumptionForm
+        materials={sampleMaterials}
+        areas={['Extrusão 01', 'Corte e Solda']}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const options = Array.from(container.querySelectorAll('datalist option')).map(
+      (opt) => opt.getAttribute('value'),
+    );
+    expect(options).toEqual(['Extrusão 01', 'Corte e Solda']);
+
+    await user.type(screen.getByLabelText('Quantidade consumida'), '50');
+    await user.click(screen.getByRole('button', { name: 'Registrar consumo' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        materialId: 'mat-1',
+        quantity: 50,
+        area: 'Produção',
+      }),
+    );
+  });
+});
+
+describe('LossForm', () => {
+  it('switches preview label and tone between RECYCLABLE and DEFINITIVE loss kinds', async () => {
+    const user = userEvent.setup();
+    render(
+      <LossForm
+        materials={sampleMaterials}
+        areas={['Extrusão 01']}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText('Quantidade'), '10');
+
+    const preview = screen.getByRole('status');
+    expect(preview).toHaveTextContent('Custo médio do material:');
+    expect(preview).toHaveTextContent('R$ 8,00/kg');
+    expect(preview).toHaveTextContent('Valor em apara reaproveitável:');
+    expect(preview).toHaveTextContent('R$ 80,00');
+    expect(preview.querySelector('b')).toHaveClass('warn');
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'DEFINITIVE');
+
+    expect(preview).toHaveTextContent('Prejuízo estimado (perda definitiva):');
+    expect(preview).toHaveTextContent('R$ 80,00');
+    expect(preview.querySelector('b')).toHaveClass('neg');
+  });
+
+  it('blocks loss submission when quantity exceeds stock and submits normalized payload otherwise', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <LossForm
+        materials={sampleMaterials}
+        areas={['Extrusão 01']}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await user.type(screen.getByLabelText('Quantidade'), '500');
+    await user.click(screen.getByRole('button', { name: 'Registrar perda' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Saldo insuficiente no estoque (disponível: 380).',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Quantidade'));
+    await user.type(screen.getByLabelText('Quantidade'), '5');
+    await user.type(screen.getByLabelText('Setor / Linha'), 'Extrusão 01');
+    await user.type(screen.getByLabelText('Motivo'), 'Apara de borda');
+    await user.click(screen.getByRole('button', { name: 'Registrar perda' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        materialId: 'mat-1',
+        quantity: 5,
+        kind: 'RECYCLABLE',
+        area: 'Extrusão 01',
+        reason: 'Apara de borda',
+      }),
+    );
   });
 });
