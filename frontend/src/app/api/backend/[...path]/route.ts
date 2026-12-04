@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  buildSafeBackendUrl,
   clearSessionCookie,
   createSessionExpiredResponse,
   fetchBackend,
-  getBackendApiUrl,
   getSessionToken,
 } from '@/lib/backend-proxy';
 
@@ -21,7 +21,13 @@ async function proxyRequest(
   }
 
   const { path } = await context.params;
-  const targetUrl = `${getBackendApiUrl()}/${path.join('/')}${request.nextUrl.search}`;
+  const targetUrl = buildSafeBackendUrl(path, request.nextUrl.search);
+  if (!targetUrl) {
+    return NextResponse.json(
+      { code: 'INVALID_PATH', message: 'Invalid backend path' },
+      { status: 400 },
+    );
+  }
 
   const headers = new Headers();
   headers.set('Authorization', `Bearer ${token}`);

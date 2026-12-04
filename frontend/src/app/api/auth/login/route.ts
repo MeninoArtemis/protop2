@@ -16,15 +16,24 @@ async function parseJsonSafe(response: Response): Promise<unknown> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  let payload: Partial<LoginRequest>;
+  let rawPayload: unknown;
   try {
-    payload = (await request.json()) as Partial<LoginRequest>;
+    rawPayload = await request.json();
   } catch {
     return NextResponse.json(
       { code: 'BAD_REQUEST', message: 'Invalid JSON body' },
       { status: 400 },
     );
   }
+
+  if (!rawPayload || typeof rawPayload !== 'object' || Array.isArray(rawPayload)) {
+    return NextResponse.json(
+      { code: 'BAD_REQUEST', message: 'Invalid JSON payload' },
+      { status: 400 },
+    );
+  }
+
+  const payload = rawPayload as Partial<LoginRequest>;
 
   const upstreamResult = await fetchBackend(`${getBackendApiUrl()}/auth/login`, {
     method: 'POST',
