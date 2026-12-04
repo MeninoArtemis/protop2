@@ -43,7 +43,7 @@ export class ApiClientError extends Error {
 
 export function translateApiError(err: unknown): string {
   if (err instanceof ApiClientError) {
-    if (err.code && ERROR_CODE_MESSAGES[err.code]) {
+    if (err.code && Object.hasOwn(ERROR_CODE_MESSAGES, err.code)) {
       return ERROR_CODE_MESSAGES[err.code];
     }
     if (err.status === 401) {

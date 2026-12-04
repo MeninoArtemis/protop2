@@ -76,6 +76,7 @@ describe('api-errors', () => {
     const fallback =
       'Não foi possível comunicar com o servidor. Verifique sua conexão e tente novamente.';
     expect(translateApiError(new ApiClientError(500, 'Internal error'))).toBe(fallback);
+    expect(translateApiError(new ApiClientError(500, 'err', 'constructor'))).toBe(fallback);
     expect(translateApiError(new TypeError('Failed to fetch'))).toBe(fallback);
     expect(translateApiError('unexpected string')).toBe(fallback);
     expect(translateApiError(null)).toBe(fallback);

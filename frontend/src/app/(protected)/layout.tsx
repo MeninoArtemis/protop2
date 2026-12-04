@@ -15,7 +15,7 @@ import { useSyncStatus } from '@/providers/query-provider';
 function ProtectedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/dashboard';
   const logoutMutation = useLogout();
-  const isLoggingOut = logoutMutation.isPending || logoutMutation.isSuccess;
+  const isLoggingOut = !logoutMutation.isIdle;
   const sessionQuery = useSession(!isLoggingOut);
   const syncStatus = useSyncStatus();
   const isAuthenticated = Boolean(sessionQuery.data) && !isLoggingOut;

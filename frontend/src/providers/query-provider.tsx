@@ -107,6 +107,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       queryClient.clear();
+      setMutationOutcome('idle');
       router.replace('/login?reason=expired');
     });
     return () => {
