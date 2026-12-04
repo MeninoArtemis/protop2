@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProductDto } from '@/types/contracts';
+import type { FinishedStockItemDto, ProductDto } from '@/types/contracts';
 import { ProductionForm } from './ProductionForm';
+import { SaleForm } from './SaleForm';
 
 const sampleProducts: ProductDto[] = [
   {
@@ -106,6 +107,107 @@ describe('ProductionForm', () => {
         area: 'Produção',
         quantity: 160,
         goal: 150,
+      }),
+    );
+  });
+});
+
+const sampleFinishedStock: FinishedStockItemDto[] = [
+  {
+    productName: 'Sacola 40x50',
+    unit: 'pct',
+    producedQuantity: 160,
+    soldQuantity: 0,
+    stockQuantity: 160,
+    status: 'AVAILABLE',
+  },
+];
+
+describe('SaleForm', () => {
+  it('auto-fills unit, shows finished stock preview, and disables dueDate when Recebido', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SaleForm
+        products={sampleProducts}
+        productSuggestions={['Sacola 40x50']}
+        customerSuggestions={['Mercado Central']}
+        finishedStock={sampleFinishedStock}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    const dueInput = screen.getByLabelText(
+      'Vencimento (se a receber)',
+    ) as HTMLInputElement;
+    expect(dueInput).toBeDisabled();
+
+    await user.selectOptions(screen.getByLabelText('Situação'), '0');
+    expect(dueInput).not.toBeDisabled();
+
+    await user.type(dueInput, '2026-12-25');
+    expect(dueInput.value).toBe('2026-12-25');
+
+    await user.selectOptions(screen.getByLabelText('Situação'), '1');
+    expect(dueInput).toBeDisabled();
+    expect(dueInput.value).toBe('');
+
+    await user.type(screen.getByLabelText('Produto'), 'Sacola 40x50');
+    await user.type(screen.getByLabelText('Quantidade'), '60');
+    await user.type(screen.getByLabelText('Preço unitário (R$)'), '15');
+    await user.clear(screen.getByLabelText('Desconto (R$)'));
+    await user.type(screen.getByLabelText('Desconto (R$)'), '50');
+
+    expect(screen.getByText(/Total da venda:/)).toHaveTextContent('R$ 850,00');
+    expect(screen.getByText(/Saldo acabado:/)).toHaveTextContent('160 pct');
+  });
+
+  it('blocks submission when discount exceeds gross total and submits valid sale', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <SaleForm
+        products={sampleProducts}
+        productSuggestions={['Sacola 40x50']}
+        customerSuggestions={['Mercado Central']}
+        finishedStock={sampleFinishedStock}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    await user.type(screen.getByLabelText('Produto'), 'Sacola 40x50');
+    await user.type(screen.getByLabelText('Quantidade'), '10');
+    await user.type(screen.getByLabelText('Preço unitário (R$)'), '10');
+    await user.clear(screen.getByLabelText('Desconto (R$)'));
+    await user.type(screen.getByLabelText('Desconto (R$)'), '150');
+
+    await user.click(screen.getByRole('button', { name: 'Registrar venda' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'O desconto não pode ser maior que o valor bruto da venda.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Desconto (R$)'));
+    await user.type(screen.getByLabelText('Desconto (R$)'), '20');
+    await user.selectOptions(screen.getByLabelText('Situação'), '0');
+    await user.type(
+      screen.getByLabelText('Vencimento (se a receber)'),
+      '2026-12-20',
+    );
+    await user.click(screen.getByRole('button', { name: 'Registrar venda' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productId: 'prod-1',
+        productName: 'Sacola 40x50',
+        unit: 'pct',
+        quantity: 10,
+        unitPrice: 10,
+        discount: 20,
+        isPaid: false,
+        dueDate: '2026-12-20',
       }),
     );
   });
