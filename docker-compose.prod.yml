@@ -34,5 +34,21 @@ services:
     ports:
       - "${API_BIND_IP:-127.0.0.1}:${PORT:-3001}:3001"
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: factory_mvp_frontend_prod
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      BACKEND_API_URL: http://api:3001/api/v1
+    ports:
+      - "${FRONTEND_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
+
 volumes:
   pgdata_prod:
