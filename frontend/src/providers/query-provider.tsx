@@ -44,7 +44,9 @@ interface SyncStatusBridgeProps {
 }
 
 function SyncStatusBridge({ outcome, children }: SyncStatusBridgeProps) {
-  const isMutating = useIsMutating();
+  const isMutating = useIsMutating({
+    predicate: (mutation) => !mutation.options.meta?.skipSyncStatus,
+  });
 
   const status = useMemo<SyncStatus>(() => {
     if (isMutating > 0) {
@@ -74,10 +76,16 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         mutationCache: new MutationCache({
-          onSuccess: () => {
+          onSuccess: (_data, _variables, _context, mutation) => {
+            if (mutation.options.meta?.skipSyncStatus) {
+              return;
+            }
             setMutationOutcome('saved');
           },
-          onError: () => {
+          onError: (_error, _variables, _context, mutation) => {
+            if (mutation.options.meta?.skipSyncStatus) {
+              return;
+            }
             setMutationOutcome('error');
           },
         }),
