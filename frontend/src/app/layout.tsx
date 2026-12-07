@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { THEME_KEY } from '@/lib/constants';
 import { QueryProvider } from '@/providers/query-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
+import { ToastProvider } from '@/providers/toast-provider';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <ThemeProvider>
           <QueryProvider>{children}</QueryProvider>
+          <ToastProvider />
         </ThemeProvider>
       </body>
     </html>
