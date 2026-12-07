@@ -168,4 +168,26 @@ describe('normalizeBackupPayload', () => {
     expect(normalized.products[0].id).toBe(prodUuid);
     expect(normalized.expenses[0].dueDate).toBe('2026-12-15');
   });
+
+  it('rejects negative/zero quantities, negative costs, and sales with discount exceeding gross total', () => {
+    const matUuid = '11111111-1111-4111-8111-111111111111';
+    expect(() =>
+      normalizeBackupPayload({
+        materials: [{ id: matUuid, name: 'PEBD' }],
+        entries: [{ date: '2026-12-01', materialId: matUuid, quantity: -10, unitCost: 5 }],
+      }),
+    ).toThrow('entries[0].quantity must be greater than zero.');
+
+    expect(() =>
+      normalizeBackupPayload({
+        expenses: [{ date: '2026-12-01', kind: 'OPERATIONAL', category: 'Energy', description: 'Bill', amount: 0 }],
+      }),
+    ).toThrow('expenses[0].amount must be greater than zero.');
+
+    expect(() =>
+      normalizeBackupPayload({
+        sales: [{ date: '2026-12-01', productName: 'Bag', quantity: 10, unitPrice: 5, discount: 60 }],
+      }),
+    ).toThrow('Discount cannot exceed gross sale value in sales[0].');
+  });
 });

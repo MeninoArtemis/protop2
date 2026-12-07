@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { parseIsoDate } from '../../common/utils/decimal.util';
 import { AuditLogQueryDto } from './dto/audit-log-query.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -9,8 +10,12 @@ export class AuditLogsService {
 
   findAll(query: AuditLogQueryDto) {
     const createdAt: Prisma.DateTimeFilter = {};
-    if (query.from) createdAt.gte = new Date(`${query.from}T00:00:00.000Z`);
-    if (query.to) createdAt.lte = new Date(`${query.to}T23:59:59.999Z`);
+    if (query.from) createdAt.gte = parseIsoDate(query.from);
+    if (query.to) {
+      const endOfDay = parseIsoDate(query.to);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      createdAt.lte = endOfDay;
+    }
     return this.prisma.auditLog.findMany({
       where: {
         ...(query.from || query.to ? { createdAt } : {}),

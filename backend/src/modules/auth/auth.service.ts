@@ -37,7 +37,8 @@ export class AuthService {
       );
     }
 
-    const ttlSeconds = Number(this.configService.get('SESSION_TTL_SECONDS')) || 3600;
+    const rawTtl = Number(this.configService.get('SESSION_TTL_SECONDS'));
+    const ttlSeconds = Number.isFinite(rawTtl) && rawTtl > 0 ? Math.floor(rawTtl) : 3600;
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
     const session = await this.prisma.userSession.create({
