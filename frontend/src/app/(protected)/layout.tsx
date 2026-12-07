@@ -9,7 +9,7 @@ import { useLogout, useSession } from '@/features/auth/use-auth';
 import { PeriodProvider } from '@/features/shell/period-context';
 import { useShellBadges } from '@/features/shell/use-shell-badges';
 import { ApiClientError, translateApiError } from '@/lib/api-errors';
-import { TABS } from '@/lib/constants';
+import { resolveActiveTab, TABS } from '@/lib/constants';
 
 function ProtectedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/dashboard';
@@ -57,10 +57,7 @@ function ProtectedShell({ children }: { children: ReactNode }) {
     return null;
   }
 
-  const activeTab =
-    TABS.find(
-      (tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`),
-    ) ?? TABS[0];
+  const activeTab = resolveActiveTab(pathname) ?? TABS[0];
 
   return (
     <AppShellTemplate

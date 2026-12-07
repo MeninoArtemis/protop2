@@ -10,6 +10,7 @@ export type IconName =
   | 'close'
   | 'dashboard'
   | 'materials'
+  | 'materials-add'
   | 'entries'
   | 'consumption'
   | 'losses'
@@ -40,6 +41,8 @@ const ICON_PATHS: Record<IconName, string> = {
     'M13,3V9H21V3M13,21H21V11H13M3,21H11V15H3M3,13H11V3H3V13Z',
   materials:
     'M12,2L3,7V17L12,22L21,17V7L12,2M12,4.15L18.5,7.76L12,11.38L5.5,7.76L12,4.15M5,9.62L11,12.95V19.62L5,16.29V9.62M13,19.62V12.95L19,9.62V16.29L13,19.62Z',
+  'materials-add':
+    'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z',
   entries:
     'M19,13H13V19H11V13H5V11H11V5H13V11H19V13M5,20H19V22H5V20Z',
   consumption:

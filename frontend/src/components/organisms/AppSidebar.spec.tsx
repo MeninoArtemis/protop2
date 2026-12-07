@@ -34,6 +34,30 @@ describe('AppSidebar', () => {
     expect(inactiveLink).not.toHaveClass('on');
   });
 
+  it('marks only Cadastrar material as active when on /materials/new', () => {
+    render(
+      <AppSidebar
+        activeHref="/materials/new"
+        badges={{ materials: 0, sales: 0, cashflow: 0 }}
+        collapsed={false}
+        mobileOpen={false}
+        onToggleCollapse={vi.fn()}
+        onCloseMobile={vi.fn()}
+      />,
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    const createLink = within(nav).getByRole('link', { name: /Cadastrar material/ });
+    const listLink = within(nav).getByRole('link', { name: /Estoque materiais/ });
+
+    expect(createLink).toHaveAttribute('href', '/materials/new');
+    expect(createLink).toHaveAttribute('aria-current', 'page');
+    expect(createLink).toHaveClass('on');
+
+    expect(listLink).not.toHaveAttribute('aria-current');
+    expect(listLink).not.toHaveClass('on');
+  });
+
   it('conditionally renders the 3 TabBadges with matching counts and variants', () => {
     const { container, rerender } = render(
       <AppSidebar

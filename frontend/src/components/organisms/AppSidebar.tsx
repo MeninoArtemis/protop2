@@ -5,7 +5,12 @@ import { Icon } from '@/components/atoms/Icon';
 import { SidebarNavGroup } from '@/components/molecules/SidebarNavGroup';
 import { SidebarNavItem } from '@/components/molecules/SidebarNavItem';
 import type { ShellBadgeCounts } from '@/features/shell/use-shell-badges';
-import { NAV_GROUPS, TABS, type TabDefinition } from '@/lib/constants';
+import {
+  NAV_GROUPS,
+  resolveActiveTab,
+  TABS,
+  type TabDefinition,
+} from '@/lib/constants';
 
 export interface AppSidebarProps {
   activeHref: string;
@@ -42,6 +47,8 @@ export function AppSidebar({
   onToggleCollapse,
   onCloseMobile,
 }: AppSidebarProps) {
+  const activeTab = resolveActiveTab(activeHref);
+
   const sidebarClasses = [
     'sidebar',
     collapsed ? 'is-collapsed' : null,
@@ -100,9 +107,7 @@ export function AppSidebar({
               collapsed={collapsed}
             >
               {groupTabs.map((tab) => {
-                const isActive =
-                  activeHref === tab.href ||
-                  activeHref.startsWith(`${tab.href}/`);
+                const isActive = activeTab?.key === tab.key;
                 return (
                   <SidebarNavItem
                     key={tab.key}
