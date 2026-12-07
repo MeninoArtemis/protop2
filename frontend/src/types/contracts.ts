@@ -403,7 +403,8 @@ export interface DashboardSummaryDto {
 }
 
 export interface BackupImportResponseDto {
-  imported: {
+  imported: boolean;
+  counts: {
     materials: number;
     entries: number;
     consumptions: number;

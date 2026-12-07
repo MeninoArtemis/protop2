@@ -12,4 +12,10 @@ describe('decimal and date utils', () => {
     expect(formatIsoDate(parsed)).toBe('2026-12-01');
     expect(formatIsoDate(null)).toBeNull();
   });
+
+  it('normalizes full ISO timestamps to UTC date and rejects invalid calendar dates', () => {
+    expect(formatIsoDate(parseIsoDate('2026-12-01T15:30:00.000Z'))).toBe('2026-12-01');
+    expect(() => parseIsoDate('2026-02-30')).toThrow('Invalid calendar date');
+    expect(() => parseIsoDate('not-a-date')).toThrow('Invalid date');
+  });
 });

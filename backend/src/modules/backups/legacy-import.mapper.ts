@@ -183,6 +183,28 @@ function allocateUuid(rawId: unknown, usedIds: Set<string>): string {
   return generated;
 }
 
+function requirePositive(value: number, label: string): number {
+  if (!(value > 0)) {
+    throw new DomainException(
+      HttpStatus.BAD_REQUEST,
+      'INVALID_BACKUP_PAYLOAD',
+      `${label} must be greater than zero.`,
+    );
+  }
+  return value;
+}
+
+function requireNonNegative(value: number, label: string): number {
+  if (value < 0) {
+    throw new DomainException(
+      HttpStatus.BAD_REQUEST,
+      'INVALID_BACKUP_PAYLOAD',
+      `${label} cannot be negative.`,
+    );
+  }
+  return value;
+}
+
 export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new DomainException(
@@ -240,15 +262,21 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
   };
 
   const usedEntryIds = new Set<string>();
-  const entries: NormalizedMaterialEntry[] = asArray(root.entries).map((item) => {
+  const entries: NormalizedMaterialEntry[] = asArray(root.entries).map((item, idx) => {
     const isPaid = normalizeBoolean(item.isPaid ?? item.paid, true);
+    const quantity = requirePositive(round3(toNum(item.quantity ?? item.qty)), `entries[${idx}].quantity`);
+    const unitCost = requireNonNegative(
+      Math.round((toNum(item.unitCost ?? item.unit) + Number.EPSILON) * 10000) / 10000,
+      `entries[${idx}].unitCost`,
+    );
+    const extraCost = requireNonNegative(round2(toNum(item.extraCost ?? item.extra)), `entries[${idx}].extraCost`);
     return {
       id: allocateUuid(item.id, usedEntryIds),
       date: normalizeDate(item.date, todayStr),
       materialId: resolveMaterialId(item.materialId ?? item.mid, 'entries'),
-      quantity: round3(toNum(item.quantity ?? item.qty)),
-      unitCost: Math.round((toNum(item.unitCost ?? item.unit) + Number.EPSILON) * 10000) / 10000,
-      extraCost: round2(toNum(item.extraCost ?? item.extra)),
+      quantity,
+      unitCost,
+      extraCost,
       supplier: cleanString(item.supplier),
       isPaid,
       dueDate: isPaid ? null : normalizeOptionalDate(item.dueDate ?? item.due),
@@ -256,25 +284,25 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
   });
 
   const usedConsumptionIds = new Set<string>();
-  const consumptions: NormalizedMaterialConsumption[] = asArray(root.consumptions).map((item) => ({
+  const consumptions: NormalizedMaterialConsumption[] = asArray(root.consumptions).map((item, idx) => ({
     id: allocateUuid(item.id, usedConsumptionIds),
     date: normalizeDate(item.date, todayStr),
     materialId: resolveMaterialId(item.materialId ?? item.mid, 'consumptions'),
-    quantity: round3(toNum(item.quantity ?? item.qty)),
+    quantity: requirePositive(round3(toNum(item.quantity ?? item.qty)), `consumptions[${idx}].quantity`),
     area: cleanString(item.area) ?? 'Production',
-    totalCost: round2(toNum(item.totalCost ?? item.cost)),
+    totalCost: requireNonNegative(round2(toNum(item.totalCost ?? item.cost)), `consumptions[${idx}].totalCost`),
   }));
 
   const usedLossIds = new Set<string>();
-  const losses: NormalizedMaterialLoss[] = asArray(root.losses).map((item) => ({
+  const losses: NormalizedMaterialLoss[] = asArray(root.losses).map((item, idx) => ({
     id: allocateUuid(item.id, usedLossIds),
     date: normalizeDate(item.date, todayStr),
     materialId: resolveMaterialId(item.materialId ?? item.mid, 'losses'),
-    quantity: round3(toNum(item.quantity ?? item.qty)),
+    quantity: requirePositive(round3(toNum(item.quantity ?? item.qty)), `losses[${idx}].quantity`),
     area: cleanString(item.area) ?? 'Production',
     kind: normalizeLossKind(item.kind),
     reason: cleanString(item.reason) ?? 'Unspecified',
-    totalCost: round2(toNum(item.totalCost ?? item.cost)),
+    totalCost: requireNonNegative(round2(toNum(item.totalCost ?? item.cost)), `losses[${idx}].totalCost`),
   }));
 
   const usedProductIds = new Set<string>();
@@ -322,12 +350,12 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
   };
 
   const usedProductionIds = new Set<string>();
-  const productions: NormalizedProduction[] = asArray(root.productions).map((item) => {
+  const productions: NormalizedProduction[] = asArray(root.productions).map((item, idx) => {
     const productName = cleanString(item.productName ?? item.product) ?? 'Unspecified';
     const rawGoal = item.goal;
     const goal =
       rawGoal !== undefined && rawGoal !== null && rawGoal !== ''
-        ? round3(toNum(rawGoal))
+        ? requireNonNegative(round3(toNum(rawGoal)), `productions[${idx}].goal`)
         : null;
 
     return {
@@ -338,16 +366,29 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
       productName,
       unit: cleanString(item.unit) ?? 'pct',
       area: cleanString(item.area) ?? 'Production',
-      quantity: round3(toNum(item.quantity ?? item.qty)),
+      quantity: requirePositive(round3(toNum(item.quantity ?? item.qty)), `productions[${idx}].quantity`),
       goal,
       notes: cleanString(item.notes ?? item.note),
     };
   });
 
   const usedSaleIds = new Set<string>();
-  const sales: NormalizedSale[] = asArray(root.sales).map((item) => {
+  const sales: NormalizedSale[] = asArray(root.sales).map((item, idx) => {
     const productName = cleanString(item.productName ?? item.product) ?? 'Unspecified';
     const isPaid = normalizeBoolean(item.isPaid ?? item.paid, true);
+    const quantity = requirePositive(round3(toNum(item.quantity ?? item.qty)), `sales[${idx}].quantity`);
+    const unitPrice = requireNonNegative(
+      Math.round((toNum(item.unitPrice) + Number.EPSILON) * 10000) / 10000,
+      `sales[${idx}].unitPrice`,
+    );
+    const discount = requireNonNegative(round2(toNum(item.discount)), `sales[${idx}].discount`);
+    if (discount > round2(quantity * unitPrice)) {
+      throw new DomainException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'DISCOUNT_EXCEEDS_GROSS_TOTAL',
+        `Discount cannot exceed gross sale value in sales[${idx}].`,
+      );
+    }
 
     return {
       id: allocateUuid(item.id, usedSaleIds),
@@ -355,9 +396,9 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
       productId: resolveProductId(item.productId, productName),
       productName,
       unit: cleanString(item.unit) ?? 'pct',
-      quantity: round3(toNum(item.quantity ?? item.qty)),
-      unitPrice: Math.round((toNum(item.unitPrice) + Number.EPSILON) * 10000) / 10000,
-      discount: round2(toNum(item.discount)),
+      quantity,
+      unitPrice,
+      discount,
       customer: cleanString(item.customer),
       isPaid,
       dueDate: isPaid ? null : normalizeOptionalDate(item.dueDate ?? item.due),
@@ -366,7 +407,7 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
   });
 
   const usedExpenseIds = new Set<string>();
-  const expenses: NormalizedExpense[] = asArray(root.expenses).map((item) => {
+  const expenses: NormalizedExpense[] = asArray(root.expenses).map((item, idx) => {
     const isPaid = normalizeBoolean(item.isPaid ?? item.paid, true);
     return {
       id: allocateUuid(item.id, usedExpenseIds),
@@ -374,19 +415,19 @@ export function normalizeBackupPayload(raw: unknown): NormalizedBackupPayload {
       kind: normalizeExpenseKind(item.kind),
       category: cleanString(item.category ?? item.cat) ?? 'Other',
       description: cleanString(item.description ?? item.desc) ?? 'Expense',
-      amount: round2(toNum(item.amount ?? item.val)),
+      amount: requirePositive(round2(toNum(item.amount ?? item.val)), `expenses[${idx}].amount`),
       isPaid,
       dueDate: isPaid ? null : normalizeOptionalDate(item.dueDate ?? item.due),
     };
   });
 
   const usedCreditIds = new Set<string>();
-  const partnerCredits: NormalizedPartnerCredit[] = asArray(root.partnerCredits).map((item) => ({
+  const partnerCredits: NormalizedPartnerCredit[] = asArray(root.partnerCredits).map((item, idx) => ({
     id: allocateUuid(item.id, usedCreditIds),
     date: normalizeDate(item.date, todayStr),
     partnerName: cleanString(item.partnerName ?? item.partner) ?? 'Partner',
     description: cleanString(item.description ?? item.desc) ?? 'Partner credit',
-    amount: round2(toNum(item.amount ?? item.val)),
+    amount: requirePositive(round2(toNum(item.amount ?? item.val)), `partnerCredits[${idx}].amount`),
   }));
 
   return {

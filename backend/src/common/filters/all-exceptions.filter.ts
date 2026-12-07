@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 
 @Catch()
@@ -22,6 +23,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else {
         code = (body.code as string) || HttpStatus[statusCode] || 'HTTP_ERROR';
         message = (body.message as string | string[]) || exception.message;
+      }
+    } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      if (exception.code === 'P2002') {
+        statusCode = HttpStatus.CONFLICT;
+        code = 'UNIQUE_CONSTRAINT_VIOLATION';
+        message = 'A record with the same unique value already exists.';
+      } else if (exception.code === 'P2003') {
+        statusCode = HttpStatus.BAD_REQUEST;
+        code = 'FOREIGN_KEY_CONSTRAINT_VIOLATION';
+        message = 'Referenced record does not exist or is in use.';
+      } else if (exception.code === 'P2025') {
+        statusCode = HttpStatus.NOT_FOUND;
+        code = 'RECORD_NOT_FOUND';
+        message = 'Record not found.';
       }
     }
 

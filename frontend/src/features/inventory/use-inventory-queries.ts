@@ -99,7 +99,8 @@ export function useMaterialMutations() {
         queryKey: MATERIAL_CONSUMPTIONS_QUERY_KEY,
       }),
       queryClient.invalidateQueries({ queryKey: MATERIAL_LOSSES_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['payables'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 
@@ -139,7 +140,8 @@ export function useMaterialEntryMutations() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: MATERIALS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: MATERIAL_ENTRIES_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['payables'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 
@@ -189,6 +191,7 @@ export function useMaterialConsumptionMutations() {
       queryClient.invalidateQueries({ queryKey: MATERIAL_CONSUMPTIONS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: LOOKUPS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 
@@ -236,6 +239,7 @@ export function useMaterialLossMutations() {
       queryClient.invalidateQueries({ queryKey: MATERIAL_LOSSES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: LOOKUPS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 

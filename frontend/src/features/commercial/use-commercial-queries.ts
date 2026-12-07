@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LOOKUPS_QUERY_KEY } from '@/features/inventory/use-inventory-queries';
 import type { PeriodRange } from '@/features/shell/period-context';
-import { CASHFLOW_BADGES_QUERY_KEY } from '@/features/shell/use-shell-badges';
 import { apiFetch } from '@/lib/api-client';
 import type {
   AreaUnitCostDto,
@@ -87,7 +86,8 @@ export function useProductMutations() {
       queryClient.invalidateQueries({ queryKey: FINISHED_STOCK_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: SALES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: UNIT_COSTS_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['payables'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 
@@ -129,6 +129,7 @@ export function useProductionMutations() {
       queryClient.invalidateQueries({ queryKey: FINISHED_STOCK_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: UNIT_COSTS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: LOOKUPS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 
@@ -168,8 +169,9 @@ export function useSaleMutations() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: SALES_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: FINISHED_STOCK_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: CASHFLOW_BADGES_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['payables'] }),
       queryClient.invalidateQueries({ queryKey: LOOKUPS_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
   };
 

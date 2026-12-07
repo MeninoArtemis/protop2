@@ -2,6 +2,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: 'E-mail ou senha inválidos, ou usuário inativo.',
   SESSION_EXPIRED: 'Sua sessão expirou. Entre novamente.',
   UNAUTHORIZED: 'Sua sessão expirou. Entre novamente.',
+  EMAIL_ALREADY_EXISTS: 'Este endereço de e-mail já está em uso.',
   EMAIL_ALREADY_IN_USE: 'Este endereço de e-mail já está em uso.',
   MATERIAL_HAS_MOVEMENTS:
     'Não é possível excluir este material pois já existem movimentações vinculadas.',
@@ -22,6 +23,9 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
 
 const HTTP_400_MESSAGE =
   'Dados inválidos no formulário. Verifique os campos preenchidos e tente novamente.';
+
+const HTTP_404_MESSAGE =
+  'Registro não encontrado. Ele pode ter sido excluído recentemente.';
 
 const HTTP_429_MESSAGE =
   'Muitas tentativas de acesso. Aguarde um instante e tente novamente.';
@@ -51,6 +55,9 @@ export function translateApiError(err: unknown): string {
     }
     if (err.status === 400) {
       return HTTP_400_MESSAGE;
+    }
+    if (err.status === 404) {
+      return HTTP_404_MESSAGE;
     }
     if (err.status === 429) {
       return HTTP_429_MESSAGE;

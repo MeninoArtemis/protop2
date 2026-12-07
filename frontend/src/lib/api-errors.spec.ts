@@ -6,6 +6,7 @@ describe('api-errors', () => {
     ['INVALID_CREDENTIALS', 401, 'E-mail ou senha inválidos, ou usuário inativo.'],
     ['SESSION_EXPIRED', 401, 'Sua sessão expirou. Entre novamente.'],
     ['UNAUTHORIZED', 401, 'Sua sessão expirou. Entre novamente.'],
+    ['EMAIL_ALREADY_EXISTS', 409, 'Este endereço de e-mail já está em uso.'],
     ['EMAIL_ALREADY_IN_USE', 409, 'Este endereço de e-mail já está em uso.'],
     [
       'MATERIAL_HAS_MOVEMENTS',
@@ -57,6 +58,13 @@ describe('api-errors', () => {
     const error = new ApiClientError(400, 'Bad Request', 'BAD_REQUEST');
     expect(translateApiError(error)).toBe(
       'Dados inválidos no formulário. Verifique os campos preenchidos e tente novamente.',
+    );
+  });
+
+  it('translates HTTP 404 not found errors', () => {
+    const error = new ApiClientError(404, 'Material not found.', 'MATERIAL_NOT_FOUND');
+    expect(translateApiError(error)).toBe(
+      'Registro não encontrado. Ele pode ter sido excluído recentemente.',
     );
   });
 
