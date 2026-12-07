@@ -1,43 +1,30 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
+import { Select } from '@/components/atoms/Select';
 import { FormField } from '@/components/molecules/FormField';
-import type { CreateMaterialRequest, MaterialItem } from '@/types/contracts';
+import { MATERIAL_UNITS } from '@/lib/constants';
+import type { CreateMaterialRequest } from '@/types/contracts';
 
 export interface MaterialFormProps {
-  editingMaterial?: MaterialItem | null;
   onSubmit: (payload: CreateMaterialRequest) => Promise<void> | void;
-  onCancelEdit?: () => void;
   isSubmitting?: boolean;
   errorMessage?: string | null;
 }
 
 export function MaterialForm({
-  editingMaterial = null,
   onSubmit,
-  onCancelEdit,
   isSubmitting = false,
   errorMessage = null,
 }: MaterialFormProps) {
-  const [name, setName] = useState(editingMaterial?.name ?? '');
-  const [category, setCategory] = useState(editingMaterial?.category ?? '');
-  const [unit, setUnit] = useState(editingMaterial?.unit ?? 'kg');
-  const [minStock, setMinStock] = useState(
-    editingMaterial ? String(editingMaterial.minStock ?? 0) : '0',
-  );
-  const [supplier, setSupplier] = useState(editingMaterial?.supplier ?? '');
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('');
+  const [unit, setUnit] = useState<string>('kg');
+  const [minStock, setMinStock] = useState('0');
+  const [supplier, setSupplier] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setName(editingMaterial?.name ?? '');
-    setCategory(editingMaterial?.category ?? '');
-    setUnit(editingMaterial?.unit ?? 'kg');
-    setMinStock(editingMaterial ? String(editingMaterial.minStock ?? 0) : '0');
-    setSupplier(editingMaterial?.supplier ?? '');
-    setLocalError(null);
-  }, [editingMaterial]);
 
   const resetFields = () => {
     setName('');
@@ -56,21 +43,26 @@ export function MaterialForm({
       return;
     }
 
+    const trimmedMinStock = minStock.trim();
+    const parsedMinStock =
+      trimmedMinStock === '' ? 0 : Number.parseFloat(trimmedMinStock);
+    if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
+      setLocalError('Estoque mínimo não pode ser negativo.');
+      return;
+    }
+
     setLocalError(null);
-    const parsedMinStock = Number.parseFloat(minStock);
     const payload: CreateMaterialRequest = {
       name: trimmedName,
       category: category.trim() || null,
-      unit: unit.trim() || 'un',
-      minStock: Number.isFinite(parsedMinStock) && parsedMinStock >= 0 ? parsedMinStock : 0,
+      unit,
+      minStock: parsedMinStock,
       supplier: supplier.trim() || null,
     };
 
     try {
       await onSubmit(payload);
-      if (!editingMaterial) {
-        resetFields();
-      }
+      resetFields();
     } catch {
       // Parent owns API error state and keeps user input intact.
     }
@@ -79,16 +71,8 @@ export function MaterialForm({
   const displayError = localError || errorMessage;
 
   return (
-    <form
-      className={editingMaterial ? 'card fc editing' : 'card fc'}
-      onSubmit={handleSubmit}
-      noValidate
-    >
-      <h2>
-        {editingMaterial
-          ? 'Editar material / insumo'
-          : 'Cadastrar material / insumo'}
-      </h2>
+    <form className="card fc" onSubmit={handleSubmit} noValidate>
+      <h2>Cadastrar material / insumo</h2>
       <div className="grid">
         <FormField label="Nome do material">
           {(id) => (
@@ -96,6 +80,8 @@ export function MaterialForm({
               id={id}
               value={name}
               onChange={(event) => setName(event.target.value)}
+              maxLength={160}
+              disabled={isSubmitting}
             />
           )}
         </FormField>
@@ -106,17 +92,25 @@ export function MaterialForm({
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               placeholder="Ex: Matéria-prima, Aditivos e Pigmentos, Embalagem"
+              maxLength={120}
+              disabled={isSubmitting}
             />
           )}
         </FormField>
         <FormField label="Unidade">
           {(id) => (
-            <Input
+            <Select
               id={id}
               value={unit}
               onChange={(event) => setUnit(event.target.value)}
-              placeholder="kg, un, fardo, rolo"
-            />
+              disabled={isSubmitting}
+            >
+              {MATERIAL_UNITS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
           )}
         </FormField>
         <FormField label="Estoque mínimo">
@@ -128,6 +122,7 @@ export function MaterialForm({
               step="any"
               value={minStock}
               onChange={(event) => setMinStock(event.target.value)}
+              disabled={isSubmitting}
             />
           )}
         </FormField>
@@ -137,24 +132,16 @@ export function MaterialForm({
               id={id}
               value={supplier}
               onChange={(event) => setSupplier(event.target.value)}
+              maxLength={160}
+              disabled={isSubmitting}
             />
           )}
         </FormField>
       </div>
       <div className="form-actions">
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {editingMaterial ? 'Salvar alterações' : 'Salvar material'}
+          Salvar material
         </Button>
-        {editingMaterial ? (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onCancelEdit}
-            disabled={isSubmitting}
-          >
-            Cancelar
-          </Button>
-        ) : null}
       </div>
       {displayError ? (
         <div className="msg" role="alert">

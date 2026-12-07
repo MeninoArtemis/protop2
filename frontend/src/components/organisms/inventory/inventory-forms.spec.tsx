@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { MATERIAL_UNITS } from '@/lib/constants';
 import type {
   MaterialConsumptionItem,
   MaterialEntryItem,
@@ -10,7 +11,23 @@ import type {
 import { ConsumptionForm } from './ConsumptionForm';
 import { EntryForm } from './EntryForm';
 import { LossForm } from './LossForm';
+import { MaterialEditModal } from './MaterialEditModal';
 import { MaterialForm } from './MaterialForm';
+
+beforeAll(() => {
+  if (typeof HTMLDialogElement !== 'undefined') {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function showModal() {
+        this.setAttribute('open', '');
+      };
+    }
+    if (!HTMLDialogElement.prototype.close) {
+      HTMLDialogElement.prototype.close = function close() {
+        this.removeAttribute('open');
+      };
+    }
+  }
+});
 
 const sampleMaterials: MaterialItem[] = [
   {
@@ -239,12 +256,18 @@ describe('EntryForm', () => {
 });
 
 describe('MaterialForm', () => {
-  it('defaults unit to kg and minStock to 0, validates name, and submits create payload', async () => {
+  it('renders unit select with all 13 MATERIAL_UNITS defaulting to kg and validates name and minStock', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<MaterialForm onSubmit={onSubmit} />);
 
-    expect((screen.getByLabelText('Unidade') as HTMLInputElement).value).toBe('kg');
+    const unitSelect = screen.getByLabelText('Unidade') as HTMLSelectElement;
+    expect(unitSelect.tagName).toBe('SELECT');
+    expect(unitSelect.value).toBe('kg');
+    const optionValues = Array.from(unitSelect.options).map((opt) => opt.value);
+    expect(optionValues).toEqual(MATERIAL_UNITS.map((u) => u.value));
+    expect(optionValues).toHaveLength(13);
+
     expect((screen.getByLabelText('Estoque mínimo') as HTMLInputElement).value).toBe(
       '0',
     );
@@ -255,8 +278,25 @@ describe('MaterialForm', () => {
     );
     expect(onSubmit).not.toHaveBeenCalled();
 
+    await user.type(screen.getByLabelText('Nome do material'), 'PEAD');
+    await user.clear(screen.getByLabelText('Estoque mínimo'));
+    await user.type(screen.getByLabelText('Estoque mínimo'), '-5');
+    await user.click(screen.getByRole('button', { name: 'Salvar material' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Estoque mínimo não pode ser negativo.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('submits create payload with selected unit and resets fields after success', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<MaterialForm onSubmit={onSubmit} />);
+
+    const unitSelect = screen.getByLabelText('Unidade') as HTMLSelectElement;
     await user.type(screen.getByLabelText('Nome do material'), 'PEAD Reciclado');
     await user.type(screen.getByLabelText('Categoria'), 'Matéria-prima');
+    await user.selectOptions(unitSelect, 'fardo');
     await user.clear(screen.getByLabelText('Estoque mínimo'));
     await user.type(screen.getByLabelText('Estoque mínimo'), '250');
     await user.type(screen.getByLabelText('Fornecedor principal'), 'PoliSul');
@@ -265,30 +305,209 @@ describe('MaterialForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'PEAD Reciclado',
       category: 'Matéria-prima',
-      unit: 'kg',
+      unit: 'fardo',
       minStock: 250,
       supplier: 'PoliSul',
     });
-  });
 
-  it('populates fields in edit mode and invokes onCancelEdit', async () => {
+    // Fields reset after successful submit
+    expect((screen.getByLabelText('Nome do material') as HTMLInputElement).value).toBe('');
+    expect(unitSelect.value).toBe('kg');
+    expect((screen.getByLabelText('Estoque mínimo') as HTMLInputElement).value).toBe('0');
+  });
+});
+
+describe('MaterialEditModal', () => {
+  const unlockedMaterial: MaterialItem = {
+    id: 'mat-free',
+    name: 'Filme Stretch',
+    category: 'Embalagem',
+    unit: 'rolo',
+    minStock: 15,
+    supplier: 'PackSul',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    boughtQuantity: 0,
+    boughtCost: 0,
+    usedQuantity: 0,
+    lostQuantity: 0,
+    stock: 0,
+    averageCost: 0,
+    stockValue: 0,
+    isLowStock: true,
+    hasMovements: false,
+  };
+
+  it('opens with current attributes and submits updated payload including changed unit when unlocked', async () => {
     const user = userEvent.setup();
-    const onCancelEdit = vi.fn();
-    render(
-      <MaterialForm
-        editingMaterial={sampleMaterials[0]}
-        onSubmit={vi.fn()}
-        onCancelEdit={onCancelEdit}
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    const { rerender } = render(
+      <MaterialEditModal
+        material={null}
+        onSubmit={onSubmit}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    rerender(
+      <MaterialEditModal
+        material={unlockedMaterial}
+        onSubmit={onSubmit}
+        onClose={onClose}
       />,
     );
 
-    expect(screen.getByText('Editar material / insumo')).toBeInTheDocument();
-    expect(
-      (screen.getByLabelText('Nome do material') as HTMLInputElement).value,
-    ).toBe('PEBD Virgem');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Editar material / insumo' })).toBeInTheDocument();
+    expect((screen.getByLabelText('Nome do material') as HTMLInputElement).value).toBe('Filme Stretch');
+    expect((screen.getByLabelText('Categoria') as HTMLInputElement).value).toBe('Embalagem');
+    const unitSelect = screen.getByLabelText('Unidade') as HTMLSelectElement;
+    expect(unitSelect.value).toBe('rolo');
+    expect(unitSelect).not.toBeDisabled();
+    expect((screen.getByLabelText('Estoque mínimo') as HTMLInputElement).value).toBe('15');
+    expect((screen.getByLabelText('Fornecedor principal') as HTMLInputElement).value).toBe('PackSul');
+
+    await user.clear(screen.getByLabelText('Nome do material'));
+    await user.type(screen.getByLabelText('Nome do material'), 'Filme Stretch 500mm');
+    await user.selectOptions(unitSelect, 'bobina');
+    await user.clear(screen.getByLabelText('Estoque mínimo'));
+    await user.type(screen.getByLabelText('Estoque mínimo'), '20');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith('mat-free', {
+      name: 'Filme Stretch 500mm',
+      category: 'Embalagem',
+      unit: 'bobina',
+      minStock: 20,
+      supplier: 'PackSul',
+    });
 
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(onCancelEdit).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables unit select, shows hint, and omits unit from payload when material has movements', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const lockedMaterial: MaterialItem = {
+      ...sampleMaterials[0],
+      hasMovements: true,
+    };
+
+    render(
+      <MaterialEditModal
+        material={lockedMaterial}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const unitSelect = screen.getByLabelText('Unidade') as HTMLSelectElement;
+    expect(unitSelect).toBeDisabled();
+    expect(
+      screen.getByText('Unidade bloqueada pois o material já possui movimentações.'),
+    ).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Nome do material'));
+    await user.type(screen.getByLabelText('Nome do material'), 'PEBD Virgem Premium');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const [submittedId, submittedPayload] = onSubmit.mock.calls[0];
+    expect(submittedId).toBe('mat-1');
+    expect(submittedPayload).toEqual({
+      name: 'PEBD Virgem Premium',
+      category: 'Matéria-prima',
+      minStock: 100,
+      supplier: 'Braskem',
+    });
+    expect(submittedPayload).not.toHaveProperty('unit');
+  });
+
+  it('locks unit when movement quantities are positive even if hasMovements flag is omitted', () => {
+    render(
+      <MaterialEditModal
+        material={sampleMaterials[1]}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Unidade')).toBeDisabled();
+    expect(
+      screen.getByText('Unidade bloqueada pois o material já possui movimentações.'),
+    ).toBeInTheDocument();
+  });
+
+  it('supports legacy unit outside MATERIAL_UNITS and omits unit from payload when unchanged', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const legacyMaterial: MaterialItem = {
+      ...unlockedMaterial,
+      id: 'mat-legacy',
+      name: 'Aditivo Especial',
+      unit: 'barril',
+    };
+
+    render(
+      <MaterialEditModal
+        material={legacyMaterial}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const unitSelect = screen.getByLabelText('Unidade') as HTMLSelectElement;
+    expect(unitSelect.value).toBe('barril');
+    const optionValues = Array.from(unitSelect.options).map((opt) => opt.value);
+    expect(optionValues).toContain('barril');
+
+    await user.clear(screen.getByLabelText('Fornecedor principal'));
+    await user.type(screen.getByLabelText('Fornecedor principal'), 'QuimicaBR');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const [submittedId, submittedPayload] = onSubmit.mock.calls[0];
+    expect(submittedId).toBe('mat-legacy');
+    expect(submittedPayload).toEqual({
+      name: 'Aditivo Especial',
+      category: 'Embalagem',
+      minStock: 15,
+      supplier: 'QuimicaBR',
+    });
+    expect(submittedPayload).not.toHaveProperty('unit');
+  });
+
+  it('validates non-empty name and non-negative minStock before submitting', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <MaterialEditModal
+        material={unlockedMaterial}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.clear(screen.getByLabelText('Nome do material'));
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe o nome do material.');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Nome do material'), 'Filme Stretch');
+    await user.clear(screen.getByLabelText('Estoque mínimo'));
+    await user.type(screen.getByLabelText('Estoque mínimo'), '-10');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Estoque mínimo não pode ser negativo.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 

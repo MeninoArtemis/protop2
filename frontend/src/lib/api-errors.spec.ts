@@ -13,6 +13,11 @@ describe('api-errors', () => {
       409,
       'Não é possível excluir este material pois já existem movimentações vinculadas.',
     ],
+    [
+      'MATERIAL_UNIT_LOCKED',
+      409,
+      'Não é possível alterar a unidade pois este material já possui movimentações registradas.',
+    ],
     ['PRODUCT_ALREADY_EXISTS', 409, 'Já existe um produto cadastrado com este nome.'],
     [
       'INSUFFICIENT_MATERIAL_STOCK',

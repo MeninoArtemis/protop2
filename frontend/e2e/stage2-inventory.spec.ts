@@ -51,19 +51,26 @@ test.describe('Stage 2: Raw Materials & Transactional Inventory', () => {
     await page.getByRole('link', { name: 'Ir para Estoque materiais' }).click();
     await expect(page).toHaveURL(/\/materials$/);
 
-    // 2. Register PEBD (minStock: 50) in /materials
+    // 2. Navigate to /materials/new and register PEBD (minStock: 50)
+    await page.getByRole('link', { name: /Novo material/ }).click();
+    await expect(page).toHaveURL(/\/materials\/new$/);
+
     await page.getByLabel('Nome do material', { exact: true }).fill('PEBD');
     await page.getByLabel('Categoria', { exact: true }).fill('Resina');
     await page.getByLabel('Estoque mínimo', { exact: true }).fill('50');
     await page.getByLabel('Fornecedor principal', { exact: true }).fill('Braskem');
     await page.getByRole('button', { name: 'Salvar material' }).click();
 
-    const pebdRow = page.locator('tbody tr', { hasText: 'PEBD' });
-    await expect(pebdRow).toBeVisible();
-    await expect(pebdRow).toContainText('Baixo');
+    await expect(page.getByText('Material cadastrado com sucesso!')).toBeVisible();
 
     const materialsLink = nav.getByRole('link', { name: /Estoque materiais/ });
     const cashflowLink = nav.getByRole('link', { name: /Caixa e contas/ });
+    await materialsLink.click();
+    await expect(page).toHaveURL(/\/materials$/);
+
+    const pebdRow = page.locator('tbody tr', { hasText: 'PEBD' });
+    await expect(pebdRow).toBeVisible();
+    await expect(pebdRow).toContainText('Baixo');
     await expect(materialsLink.locator('.tab-badge.warn')).toHaveText('1');
 
     // 3. Register entry of 100 kg @ R$ 4,50 + R$ 20,00 extra cost, unpaid (A pagar)
@@ -166,12 +173,17 @@ test.describe('Stage 2: Raw Materials & Transactional Inventory', () => {
     await expect(page).toHaveURL(/\/materials$/);
     await expect(pebdRow).toContainText('35 kg');
 
-    page.once('dialog', (dialog) => dialog.accept());
     await pebdRow.getByRole('button', { name: 'Excluir' }).click();
 
-    await expect(page.locator('.alert-card[role="alert"]')).toContainText(
+    const deleteDialog = page.getByRole('dialog');
+    await expect(deleteDialog).toBeVisible();
+    await deleteDialog.getByRole('button', { name: 'Excluir' }).click();
+
+    await expect(deleteDialog.getByRole('alert')).toContainText(
       'Não é possível excluir este material pois já existem movimentações vinculadas.',
     );
+    await deleteDialog.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(deleteDialog).toBeHidden();
     await expect(pebdRow).toBeVisible();
   });
 });

@@ -45,6 +45,7 @@ export interface MaterialItem {
   averageCost: number;
   stockValue: number;
   isLowStock: boolean;
+  hasMovements?: boolean;
 }
 
 export interface CreateMaterialRequest {

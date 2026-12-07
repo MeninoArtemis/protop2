@@ -6,6 +6,8 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   EMAIL_ALREADY_IN_USE: 'Este endereço de e-mail já está em uso.',
   MATERIAL_HAS_MOVEMENTS:
     'Não é possível excluir este material pois já existem movimentações vinculadas.',
+  MATERIAL_UNIT_LOCKED:
+    'Não é possível alterar a unidade pois este material já possui movimentações registradas.',
   PRODUCT_ALREADY_EXISTS: 'Já existe um produto cadastrado com este nome.',
   INSUFFICIENT_MATERIAL_STOCK:
     'Saldo em estoque insuficiente para realizar esta baixa.',

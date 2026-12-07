@@ -1,22 +1,26 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { Icon } from '@/components/atoms/Icon';
+import { ConfirmModal } from '@/components/molecules/ConfirmModal';
 import type { MobileSortOption } from '@/components/molecules/MobileSortSelect';
 import { SearchBar } from '@/components/molecules/SearchBar';
 import {
   DataTable,
   type DataTableColumn,
 } from '@/components/organisms/DataTable';
-import { MaterialForm } from '@/components/organisms/inventory/MaterialForm';
+import { MaterialEditModal } from '@/components/organisms/inventory/MaterialEditModal';
 import {
   useMaterialMutations,
   useMaterials,
 } from '@/features/inventory/use-inventory-queries';
 import { translateApiError } from '@/lib/api-errors';
 import { formatCurrency, formatNumber } from '@/lib/formatters';
-import type { CreateMaterialRequest, MaterialItem } from '@/types/contracts';
+import type { MaterialItem, UpdateMaterialRequest } from '@/types/contracts';
 
 const MOBILE_SORT_OPTIONS: readonly MobileSortOption[] = [
   { value: '', label: 'Padrão' },
@@ -30,14 +34,17 @@ const MOBILE_SORT_OPTIONS: readonly MobileSortOption[] = [
 
 export default function MaterialsPage() {
   const materialsQuery = useMaterials();
-  const { create, update, remove } = useMaterialMutations();
+  const { update, remove } = useMaterialMutations();
 
   const [editingMaterial, setEditingMaterial] = useState<MaterialItem | null>(
     null,
   );
+  const [deletingMaterial, setDeletingMaterial] = useState<MaterialItem | null>(
+    null,
+  );
   const [search, setSearch] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const materials = useMemo(
     () => materialsQuery.data ?? [],
@@ -76,49 +83,56 @@ export default function MaterialsPage() {
     [filteredMaterials],
   );
 
-  const handleSubmit = async (payload: CreateMaterialRequest) => {
-    setFormError(null);
-    setActionError(null);
+  const handleEdit = (material: MaterialItem) => {
+    setEditError(null);
+    setEditingMaterial(material);
+  };
+
+  const handleUpdate = async (id: string, payload: UpdateMaterialRequest) => {
+    setEditError(null);
     try {
-      if (editingMaterial) {
-        await update.mutateAsync({ id: editingMaterial.id, data: payload });
-        setEditingMaterial(null);
-      } else {
-        await create.mutateAsync(payload);
-      }
+      await update.mutateAsync({ id, data: payload });
+      setEditingMaterial(null);
+      toast.success('Material atualizado com sucesso!');
     } catch (error) {
-      setFormError(translateApiError(error));
+      setEditError(translateApiError(error));
       throw error;
     }
   };
 
-  const handleEdit = (material: MaterialItem) => {
-    setFormError(null);
-    setActionError(null);
-    setEditingMaterial(material);
-    if (typeof window !== 'undefined') {
-      window.scrollTo(0, 0);
-    }
+  const handleCloseEdit = () => {
+    setEditingMaterial(null);
+    setEditError(null);
   };
 
-  const handleDelete = async (material: MaterialItem) => {
-    setActionError(null);
-    if (
-      typeof window !== 'undefined' &&
-      !window.confirm('Excluir este material cadastrado?')
-    ) {
+  const handleRequestDelete = (material: MaterialItem) => {
+    setDeleteError(null);
+    setDeletingMaterial(material);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingMaterial) {
       return;
     }
 
+    setDeleteError(null);
     try {
-      await remove.mutateAsync(material.id);
-      if (editingMaterial?.id === material.id) {
+      const deletedName = deletingMaterial.name;
+      await remove.mutateAsync(deletingMaterial.id);
+      if (editingMaterial?.id === deletingMaterial.id) {
         setEditingMaterial(null);
-        setFormError(null);
+        setEditError(null);
       }
+      setDeletingMaterial(null);
+      toast.success(`Material "${deletedName}" excluído com sucesso!`);
     } catch (error) {
-      setActionError(translateApiError(error));
+      setDeleteError(translateApiError(error));
     }
+  };
+
+  const handleCancelDelete = () => {
+    setDeletingMaterial(null);
+    setDeleteError(null);
   };
 
   const columns = useMemo<DataTableColumn<MaterialItem>[]>(
@@ -191,7 +205,7 @@ export default function MaterialsPage() {
             <Button
               variant="danger"
               disabled={remove.isPending}
-              onClick={() => void handleDelete(row)}
+              onClick={() => handleRequestDelete(row)}
             >
               Excluir
             </Button>
@@ -200,7 +214,7 @@ export default function MaterialsPage() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [remove.isPending, editingMaterial?.id],
+    [remove.isPending],
   );
 
   const queryError = materialsQuery.isError
@@ -209,21 +223,10 @@ export default function MaterialsPage() {
 
   return (
     <>
-      <MaterialForm
-        editingMaterial={editingMaterial}
-        onSubmit={handleSubmit}
-        onCancelEdit={() => {
-          setEditingMaterial(null);
-          setFormError(null);
-        }}
-        isSubmitting={create.isPending || update.isPending}
-        errorMessage={formError}
-      />
-
-      {actionError || queryError ? (
+      {queryError ? (
         <div className="alert-card alert-danger" role="alert">
           <div className="alert-head" style={{ marginBottom: 0 }}>
-            <span>{actionError ?? queryError}</span>
+            <span>{queryError}</span>
           </div>
         </div>
       ) : null}
@@ -232,6 +235,12 @@ export default function MaterialsPage() {
         value={search}
         onChange={setSearch}
         placeholder="Buscar material ou categoria..."
+        rightSlot={
+          <Link href="/materials/new" className="btn-p">
+            <Icon name="materials-add" />
+            Novo material
+          </Link>
+        }
       />
 
       <DataTable
@@ -260,6 +269,34 @@ export default function MaterialsPage() {
             </tr>
           ) : undefined
         }
+      />
+
+      <MaterialEditModal
+        material={editingMaterial}
+        onSubmit={handleUpdate}
+        onClose={handleCloseEdit}
+        isSubmitting={update.isPending}
+        errorMessage={editError}
+      />
+
+      <ConfirmModal
+        open={Boolean(deletingMaterial)}
+        title="Excluir material"
+        message={
+          deletingMaterial ? (
+            <>
+              Tem certeza que deseja excluir o material{' '}
+              <strong>{deletingMaterial.name}</strong>? Esta ação não pode ser
+              desfeita.
+            </>
+          ) : null
+        }
+        confirmLabel="Excluir"
+        variant="danger"
+        isPending={remove.isPending}
+        errorMessage={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
       />
     </>
   );
