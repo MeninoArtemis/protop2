@@ -29,6 +29,40 @@ export class ProductsService {
     });
   }
 
+  /**
+   * Resolves a product reference by ID or case-insensitive name, falling back to free-text.
+   */
+  async resolveProduct(
+    productId: string | null | undefined,
+    productName: string,
+  ): Promise<{ productId: string | null; productName: string; unit: string | undefined }> {
+    if (productId) {
+      const byId = await this.prisma.product.findUnique({ where: { id: productId } });
+      if (byId) {
+        return {
+          productId: byId.id,
+          productName: byId.name,
+          unit: byId.unit,
+        };
+      }
+    }
+
+    const matched = await this.findMatchingProduct(productName);
+    if (matched) {
+      return {
+        productId: matched.id,
+        productName: matched.name,
+        unit: matched.unit,
+      };
+    }
+
+    return {
+      productId: null,
+      productName: productName.trim(),
+      unit: undefined,
+    };
+  }
+
   async findAll(search?: string) {
     const trimmed = search?.trim();
     const products = await this.prisma.product.findMany({

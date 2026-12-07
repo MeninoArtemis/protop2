@@ -100,10 +100,17 @@ export async function fetchBackend(
   url: string,
   init?: RequestInit,
 ): Promise<UpstreamFetchResult> {
+  const timeoutSignal =
+    init?.signal ??
+    (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(30_000)
+      : undefined);
+
   try {
     const response = await fetch(url, {
       cache: 'no-store',
       ...init,
+      ...(timeoutSignal ? { signal: timeoutSignal } : {}),
     });
     return { ok: true, response };
   } catch {

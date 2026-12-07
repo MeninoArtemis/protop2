@@ -321,7 +321,7 @@ export class BackupsService {
           })),
         });
       }
-    });
+    }, { maxWait: 10_000, timeout: 60_000 });
 
     return {
       imported: true,
@@ -500,7 +500,7 @@ export class BackupsService {
       await tx.partnerCredit.deleteMany();
       await tx.material.deleteMany();
       await tx.product.deleteMany();
-    });
+    }, { maxWait: 10_000, timeout: 30_000 });
 
     return { reset: true };
   }

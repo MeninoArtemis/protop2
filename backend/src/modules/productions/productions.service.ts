@@ -44,34 +44,6 @@ export class ProductionsService {
     };
   }
 
-  private async resolveProduct(productId: string | null | undefined, productName: string) {
-    if (productId) {
-      const byId = await this.prisma.product.findUnique({ where: { id: productId } });
-      if (byId) {
-        return {
-          productId: byId.id,
-          productName: byId.name,
-          unit: byId.unit,
-        };
-      }
-    }
-
-    const matched = await this.productsService.findMatchingProduct(productName);
-    if (matched) {
-      return {
-        productId: matched.id,
-        productName: matched.name,
-        unit: matched.unit,
-      };
-    }
-
-    return {
-      productId: null,
-      productName: productName.trim(),
-      unit: undefined,
-    };
-  }
-
   async findAll(query: ProductionQueryDto) {
     const trimmed = query.search?.trim();
     const dateFilter: Prisma.DateTimeFilter = {};
@@ -235,7 +207,7 @@ export class ProductionsService {
   }
 
   async create(dto: CreateProductionDto, userId: string) {
-    const resolved = await this.resolveProduct(dto.productId, dto.productName);
+    const resolved = await this.productsService.resolveProduct(dto.productId, dto.productName);
 
     const created = await this.prisma.production.create({
       data: {
@@ -268,7 +240,7 @@ export class ProductionsService {
     let productId = existing.productId;
     let productName = existing.productName;
     if (dto.productId !== undefined || dto.productName !== undefined) {
-      const resolved = await this.resolveProduct(
+      const resolved = await this.productsService.resolveProduct(
         dto.productId,
         dto.productName ?? existing.productName,
       );

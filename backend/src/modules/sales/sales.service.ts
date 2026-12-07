@@ -53,34 +53,6 @@ export class SalesService {
     }
   }
 
-  private async resolveProduct(productId: string | null | undefined, productName: string) {
-    if (productId) {
-      const byId = await this.prisma.product.findUnique({ where: { id: productId } });
-      if (byId) {
-        return {
-          productId: byId.id,
-          productName: byId.name,
-          unit: byId.unit,
-        };
-      }
-    }
-
-    const matched = await this.productsService.findMatchingProduct(productName);
-    if (matched) {
-      return {
-        productId: matched.id,
-        productName: matched.name,
-        unit: matched.unit,
-      };
-    }
-
-    return {
-      productId: null,
-      productName: productName.trim(),
-      unit: undefined,
-    };
-  }
-
   async findAll(query: PeriodQueryDto) {
     const trimmed = query.search?.trim();
     const dateFilter: Prisma.DateTimeFilter = {};
@@ -110,7 +82,7 @@ export class SalesService {
     const discount = dto.discount ?? 0;
     this.validateDiscount(dto.quantity, dto.unitPrice, discount);
 
-    const resolved = await this.resolveProduct(dto.productId, dto.productName);
+    const resolved = await this.productsService.resolveProduct(dto.productId, dto.productName);
     const isPaid = dto.isPaid ?? true;
     const dueDate = isPaid ? null : dto.dueDate ? parseIsoDate(dto.dueDate) : null;
 
@@ -148,7 +120,7 @@ export class SalesService {
     let productId = existing.productId;
     let productName = existing.productName;
     if (dto.productId !== undefined || dto.productName !== undefined) {
-      const resolved = await this.resolveProduct(
+      const resolved = await this.productsService.resolveProduct(
         dto.productId,
         dto.productName ?? existing.productName,
       );
