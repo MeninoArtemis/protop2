@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: factory_mvp_db_prod
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-factory}
@@ -19,36 +18,39 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: factory_mvp_api_prod
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
-    env_file:
-      - ./backend/.env
+    expose:
+      - "3001"
     environment:
       NODE_ENV: production
       PORT: 3001
-      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-factory_mvp}?schema=public
-    ports:
-      - "${API_BIND_IP:-127.0.0.1}:${PORT:-3001}:3001"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-3600}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN is required}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Factory Admin}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: factory_mvp_frontend_prod
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
+    expose:
+      - "3000"
     environment:
       NODE_ENV: production
       PORT: 3000
       BACKEND_API_URL: http://api:3001/api/v1
-    ports:
-      - "${FRONTEND_BIND_IP:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
 
 volumes:
   pgdata_prod:
