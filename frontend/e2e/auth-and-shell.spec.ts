@@ -131,7 +131,7 @@ test.describe('Auth & Authenticated Shell', () => {
       nav.getByRole('link', { name: /Estoque materiais/ }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(
-      page.getByRole('heading', { name: 'Cadastrar material / insumo' }),
+      page.getByRole('link', { name: 'Novo material' }),
     ).toBeVisible();
 
     await nav.getByRole('link', { name: /Histórico/ }).click();
