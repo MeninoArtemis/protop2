@@ -66,7 +66,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="admin@factory.local"
+              placeholder="Digite seu e-mail"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={loginMutation.isPending}
@@ -82,6 +82,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
               name="password"
               type="password"
               autoComplete="current-password"
+              placeholder="Digite sua senha"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={loginMutation.isPending}
