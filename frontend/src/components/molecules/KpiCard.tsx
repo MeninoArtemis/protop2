@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Icon } from '@/components/atoms/Icon';
 
 export type KpiTone = 'default' | 'pos' | 'neg' | 'warn';
 
@@ -8,6 +10,7 @@ export interface KpiCardProps {
   subtitle?: ReactNode;
   tone?: KpiTone;
   highlight?: boolean;
+  href?: string;
   className?: string;
 }
 
@@ -17,17 +20,38 @@ export function KpiCard({
   subtitle,
   tone = 'default',
   highlight = false,
+  href,
   className,
 }: KpiCardProps) {
-  const classes = ['kpi', highlight ? 'kpi-main' : null, className]
+  const classes = [
+    'kpi',
+    highlight ? 'kpi-main' : null,
+    href ? 'kpi-link' : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
 
-  return (
-    <div className={classes}>
-      <small>{title}</small>
+  const content = (
+    <>
+      <span className="kpi-head">
+        <small>{title}</small>
+        {href ? (
+          <Icon name="chevron-right" className="kpi-link-icon" />
+        ) : null}
+      </span>
       <b className={tone !== 'default' ? tone : undefined}>{value}</b>
       {subtitle ? <span className="sub">{subtitle}</span> : null}
-    </div>
+    </>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className={classes}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className={classes}>{content}</div>;
 }

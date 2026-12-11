@@ -570,6 +570,47 @@ h2.sec { margin: 22px 0 10px; }
 
 .kpi.kpi-main b { font-size: 25px; }
 
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+a.kpi.kpi-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.kpi-link-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--mu);
+  opacity: 0.65;
+  transition: transform 140ms ease, opacity 140ms ease, color 140ms ease;
+}
+
+a.kpi.kpi-link:hover {
+  border-color: var(--bd-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md, var(--shadow-sm));
+}
+
+a.kpi.kpi-link:hover .kpi-link-icon,
+a.kpi.kpi-link:focus-visible .kpi-link-icon {
+  opacity: 1;
+  color: var(--tx);
+  transform: translateX(2px);
+}
+
+a.kpi.kpi-link:focus-visible {
+  outline: 2px solid var(--ac, var(--bd-strong));
+  outline-offset: 2px;
+}
+
 /* Alert Card */
 .alert-card {
   background: var(--wn-soft);
@@ -1366,5 +1407,6 @@ dialog.modal-dialog::backdrop {
   .app-shell, .shell-main { display: block; }
   .shell-content { max-width: none; padding: 0; }
   .sidebar, .sidebar-backdrop, .topbar, button, .fc, .bar, .top-actions, .search-box { display: none !important; }
+  .kpi-link-icon { display: none !important; }
   .card, .kpi, .alert-card { break-inside: avoid; box-shadow: none; }
 }

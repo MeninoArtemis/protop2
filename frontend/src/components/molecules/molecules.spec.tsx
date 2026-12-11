@@ -67,6 +67,31 @@ describe('Molecules', () => {
     expect(screen.getByText('4 vendas')).toBeInTheDocument();
   });
 
+  it('renders KpiCard as a div when href is omitted and as a link when href is provided', () => {
+    const { rerender, container } = render(
+      <KpiCard title="Saldo em estoque (custo)" value="R$ 10.000,00" />,
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container.querySelector('.kpi-link-icon')).not.toBeInTheDocument();
+
+    rerender(
+      <KpiCard
+        title="Crédito de sócio (período)"
+        value="R$ 50.780,00"
+        tone="pos"
+        href="/partner-credits"
+      />,
+    );
+
+    const link = screen.getByRole('link', {
+      name: /Crédito de sócio \(período\)/,
+    });
+    expect(link).toHaveAttribute('href', '/partner-credits');
+    expect(link).toHaveClass('kpi', 'kpi-link');
+    expect(link.querySelector('.kpi-link-icon')).toBeInTheDocument();
+  });
+
   it('renders AlertCard in warn and danger variants with tags and actions', () => {
     const { rerender } = render(
       <AlertCard
