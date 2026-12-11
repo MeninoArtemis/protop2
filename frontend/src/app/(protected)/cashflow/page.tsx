@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { AlertCard } from '@/components/molecules/AlertCard';
@@ -13,6 +14,10 @@ import {
   type DataTableColumn,
 } from '@/components/organisms/DataTable';
 import {
+  parseCashflowFilter,
+  type FlowFilter,
+} from '@/features/finance/filter-params';
+import {
   useCashflow,
   useToggleCashflowPaid,
 } from '@/features/finance/use-finance-queries';
@@ -24,8 +29,6 @@ import {
   type DueStatusInfo,
 } from '@/lib/formatters';
 import type { CashflowItem, DueStatus } from '@/types/contracts';
-
-type FlowFilter = 'ALL' | 'PAYABLE' | 'RECEIVABLE';
 
 const MOBILE_SORT_OPTIONS: readonly MobileSortOption[] = [
   { value: 'due:1', label: 'Vencimento (mais próximo)' },
@@ -49,14 +52,35 @@ function mapDueStatus(status: DueStatus): DueStatusInfo {
   }
 }
 
-export default function CashflowPage() {
+function CashflowPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlFlowFilter = parseCashflowFilter(searchParams.get('flow'));
+
   const { period, setPeriod, resetPeriod } = usePeriod();
   const cashflowQuery = useCashflow(period);
   const togglePaid = useToggleCashflowPaid();
 
-  const [flowFilter, setFlowFilter] = useState<FlowFilter>('ALL');
+  const [flowFilter, setFlowFilter] = useState<FlowFilter>(urlFlowFilter);
   const [search, setSearch] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFlowFilter(urlFlowFilter);
+  }, [urlFlowFilter]);
+
+  const handleFlowFilterChange = (next: FlowFilter) => {
+    setFlowFilter(next);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === 'ALL') {
+      params.delete('flow');
+    } else {
+      params.set('flow', next);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const items = useMemo(
     () => cashflowQuery.data?.items ?? [],
@@ -227,21 +251,21 @@ export default function CashflowPage() {
         <Button
           variant={flowFilter === 'ALL' ? 'primary' : 'secondary'}
           aria-pressed={flowFilter === 'ALL'}
-          onClick={() => setFlowFilter('ALL')}
+          onClick={() => handleFlowFilterChange('ALL')}
         >
           Tudo
         </Button>
         <Button
           variant={flowFilter === 'PAYABLE' ? 'primary' : 'secondary'}
           aria-pressed={flowFilter === 'PAYABLE'}
-          onClick={() => setFlowFilter('PAYABLE')}
+          onClick={() => handleFlowFilterChange('PAYABLE')}
         >
           A pagar
         </Button>
         <Button
           variant={flowFilter === 'RECEIVABLE' ? 'primary' : 'secondary'}
           aria-pressed={flowFilter === 'RECEIVABLE'}
-          onClick={() => setFlowFilter('RECEIVABLE')}
+          onClick={() => handleFlowFilterChange('RECEIVABLE')}
         >
           A receber
         </Button>
@@ -267,7 +291,7 @@ export default function CashflowPage() {
         hasFilters={hasFilters}
         onClearFilters={() => {
           setSearch('');
-          setFlowFilter('ALL');
+          handleFlowFilterChange('ALL');
           resetPeriod();
         }}
         footer={
@@ -287,5 +311,13 @@ export default function CashflowPage() {
         }
       />
     </>
+  );
+}
+
+export default function CashflowPage() {
+  return (
+    <Suspense fallback={null}>
+      <CashflowPageContent />
+    </Suspense>
   );
 }

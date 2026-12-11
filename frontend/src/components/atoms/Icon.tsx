@@ -22,7 +22,8 @@ export type IconName =
   | 'backup'
   | 'history'
   | 'sidebar-collapse'
-  | 'sidebar-expand';
+  | 'sidebar-expand'
+  | 'chevron-right';
 
 const ICON_PATHS: Record<IconName, string> = {
   brand:
@@ -66,6 +67,8 @@ const ICON_PATHS: Record<IconName, string> = {
   'sidebar-collapse':
     'M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z',
   'sidebar-expand':
+    'M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z',
+  'chevron-right':
     'M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z',
 };
 

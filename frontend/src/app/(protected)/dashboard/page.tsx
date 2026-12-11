@@ -69,6 +69,7 @@ export default function DashboardPage() {
               tone="pos"
               value={formatCurrency(summary.revenue)}
               subtitle={subtitles?.revenueSub}
+              href="/sales"
             />
             <KpiCard
               title="Gasto da fábrica (período)"
@@ -76,54 +77,65 @@ export default function DashboardPage() {
               tone="neg"
               value={formatCurrency(summary.factorySpend)}
               subtitle={subtitles?.factorySpendSub}
+              href="/expenses"
             />
             <KpiCard
               title="Resultado operacional"
               tone={summary.operationalResult >= 0 ? 'pos' : 'neg'}
               value={formatCurrency(summary.operationalResult)}
               subtitle={subtitles?.operationalResultSub}
+              href="/cashflow"
             />
             <KpiCard
               title="Crédito de sócio (período)"
               tone="pos"
               value={formatCurrency(summary.partnerCreditsPeriod)}
               subtitle={subtitles?.partnerCreditsSub}
+              href="/partner-credits"
             />
             <KpiCard
               title="Contas a receber"
               tone={summary.receivablesTotal > 0 ? 'warn' : 'default'}
               value={formatCurrency(summary.receivablesTotal)}
+              href="/cashflow?flow=RECEIVABLE"
             />
             <KpiCard
               title="Consumo de material"
               value={formatCurrency(summary.materialConsumptionCost)}
+              href="/material-consumptions"
             />
             <KpiCard
               title="Aparas e perdas de material"
               tone="neg"
               value={formatCurrency(summary.materialLossCost)}
               subtitle={subtitles?.lossSub}
+              href="/material-losses"
             />
             <KpiCard
               title="Gastos operacionais"
               value={formatCurrency(summary.operationalExpenses)}
+              href="/expenses?kind=OPERATIONAL"
             />
             <KpiCard
               title="Investimentos"
               tone="warn"
               value={formatCurrency(summary.investments)}
+              href="/expenses?kind=INVESTMENT"
             />
             <KpiCard
               title="Compras de material"
               value={formatCurrency(summary.materialPurchasesSpend)}
+              href="/material-entries"
             />
             <KpiCard
               title="Saldo em estoque (custo)"
               value={formatCurrency(summary.inventoryCostValue)}
+              href="/materials"
             />
             <KpiCard
               title="Contas a pagar"
               value={formatCurrency(summary.payablesTotal)}
+              href="/cashflow?flow=PAYABLE"
             />
           </div>
 

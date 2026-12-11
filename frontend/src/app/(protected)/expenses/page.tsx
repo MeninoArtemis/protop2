@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { KpiCard } from '@/components/molecules/KpiCard';
@@ -12,6 +13,10 @@ import {
   type DataTableColumn,
 } from '@/components/organisms/DataTable';
 import { ExpenseForm } from '@/components/organisms/finance/ExpenseForm';
+import {
+  parseExpenseKindFilter,
+  type ExpenseKindFilter,
+} from '@/features/finance/filter-params';
 import {
   useExpenseMutations,
   useExpenses,
@@ -25,8 +30,6 @@ import type {
   ExpenseDto,
   ExpenseKind,
 } from '@/types/contracts';
-
-type ExpenseKindFilter = 'ALL' | ExpenseKind;
 
 const MOBILE_SORT_OPTIONS: readonly MobileSortOption[] = [
   { value: '', label: 'Padrão (mais recentes)' },
@@ -42,17 +45,39 @@ function kindLabel(kind: ExpenseKind): string {
   return kind === 'INVESTMENT' ? 'Investimento' : 'Operacional';
 }
 
-export default function ExpensesPage() {
+function ExpensesPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const urlKindFilter = parseExpenseKindFilter(searchParams.get('kind'));
+
   const { period, setPeriod, resetPeriod } = usePeriod();
   const expensesQuery = useExpenses(period);
   const lookupsQuery = useLookups();
   const { create, update, remove } = useExpenseMutations();
 
-  const [kindFilter, setKindFilter] = useState<ExpenseKindFilter>('ALL');
+  const [kindFilter, setKindFilter] =
+    useState<ExpenseKindFilter>(urlKindFilter);
   const [search, setSearch] = useState('');
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setKindFilter(urlKindFilter);
+  }, [urlKindFilter]);
+
+  const handleKindFilterChange = (next: ExpenseKindFilter) => {
+    setKindFilter(next);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === 'ALL') {
+      params.delete('kind');
+    } else {
+      params.set('kind', next);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const periodExpenses = useMemo(
     () => expensesQuery.data ?? [],
@@ -294,21 +319,21 @@ export default function ExpensesPage() {
         <Button
           variant={kindFilter === 'ALL' ? 'primary' : 'secondary'}
           aria-pressed={kindFilter === 'ALL'}
-          onClick={() => setKindFilter('ALL')}
+          onClick={() => handleKindFilterChange('ALL')}
         >
           Todos ({periodExpenses.length})
         </Button>
         <Button
           variant={kindFilter === 'OPERATIONAL' ? 'primary' : 'secondary'}
           aria-pressed={kindFilter === 'OPERATIONAL'}
-          onClick={() => setKindFilter('OPERATIONAL')}
+          onClick={() => handleKindFilterChange('OPERATIONAL')}
         >
           Operacionais ({stats.operationalCount})
         </Button>
         <Button
           variant={kindFilter === 'INVESTMENT' ? 'primary' : 'secondary'}
           aria-pressed={kindFilter === 'INVESTMENT'}
-          onClick={() => setKindFilter('INVESTMENT')}
+          onClick={() => handleKindFilterChange('INVESTMENT')}
         >
           Investimentos ({stats.investmentCount})
         </Button>
@@ -333,7 +358,7 @@ export default function ExpensesPage() {
         hasFilters={hasFilters}
         onClearFilters={() => {
           setSearch('');
-          setKindFilter('ALL');
+          handleKindFilterChange('ALL');
           resetPeriod();
         }}
         footer={
@@ -352,5 +377,13 @@ export default function ExpensesPage() {
         }
       />
     </>
+  );
+}
+
+export default function ExpensesPage() {
+  return (
+    <Suspense fallback={null}>
+      <ExpensesPageContent />
+    </Suspense>
   );
 }
