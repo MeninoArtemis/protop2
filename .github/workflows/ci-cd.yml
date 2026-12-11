@@ -214,6 +214,7 @@ jobs:
             exit 1
           fi
 
-          curl --fail --silent --show-error \
+          curl --fail-with-body --silent --show-error \
+            -X POST \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
             "${COOLIFY_WEBHOOK_URL}"
